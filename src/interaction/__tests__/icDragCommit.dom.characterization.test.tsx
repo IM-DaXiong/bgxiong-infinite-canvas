@@ -3,7 +3,7 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect, vi } from 'vitest';
-import React, { useState } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 import { act, render, waitFor, fireEvent } from '@testing-library/react';
 import {
   makeNode,
@@ -14,8 +14,37 @@ import {
   getNodeEl,
 } from './infiniteCanvasTestHarness';
 import { InfiniteCanvas } from '../../InfiniteCanvas';
+import type { CanvasInteractionApi } from '../../types';
+import { useCanvasViewportScale } from '../../canvas-chrome/CanvasViewportScaleContext';
 
 describe('IC Drag DOM Characterization', () => {
+  it('shares the world-layer zoom with host and package content without remounting it', async () => {
+    const HostScale = createContext(1);
+    const canvasInteractionRef: { current: CanvasInteractionApi | null } = { current: null };
+
+    function Tile() {
+      const hostScale = useContext(HostScale);
+      const packageScale = useCanvasViewportScale();
+      return <div data-canvas-node data-node-id="a">{hostScale}/{packageScale}</div>;
+    }
+
+    const { container } = await renderICReady({
+      nodes: [makeNode('a', 100, 100)],
+      canvasInteractionRef,
+      worldLayerScaleContext: HostScale,
+      renderNode: () => <Tile />,
+    });
+    const tile = getNodeEl(container, 'a');
+    expect(tile.textContent).toBe('1/1');
+
+    act(() => {
+      canvasInteractionRef.current?.applyViewport?.({ panX: 0, panY: 0, scale: 2 });
+    });
+
+    await waitFor(() => expect(tile.textContent).toBe('2/2'));
+    expect(getNodeEl(container, 'a')).toBe(tile);
+  });
+
   it('K0.3-1: 单 node 拖 +10px → onNodePositionCommit 恰好 1 次', async () => {
     const onNodePositionCommit = vi.fn();
     const node = makeNode('a', 100, 200);

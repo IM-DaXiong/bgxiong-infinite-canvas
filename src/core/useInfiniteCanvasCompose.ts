@@ -619,6 +619,7 @@ export function useInfiniteCanvasCompose<T>(props: InfiniteCanvasProps<T>) {
 
   const viewportProps: InfiniteCanvasViewportProps<T> = {
     viewport,
+    worldLayerScaleContext: props.worldLayerScaleContext,
     renderContentBounds,
     hostWidth: hostSize.width,
     hostHeight: hostSize.height,

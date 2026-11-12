@@ -4,7 +4,7 @@
  * 职责：grid · 世界层 transform · 边层 · 节点层 · 框选 overlay
  */
 
-import type { ReactNode } from 'react';
+import type { Context, ReactNode } from 'react';
 import type {
   CanvasNode,
   CanvasEdge,
@@ -31,6 +31,7 @@ interface MarqueeRect {
 
 export interface InfiniteCanvasViewportProps<T> {
   viewport: CanvasViewport;
+  worldLayerScaleContext?: Context<number>;
   renderContentBounds: ContentBounds;
   hostWidth: number;
   hostHeight: number;
@@ -78,6 +79,7 @@ export interface InfiniteCanvasViewportProps<T> {
 
 export function InfiniteCanvasViewport<T>({
   viewport,
+  worldLayerScaleContext: HostScaleContext,
   renderContentBounds,
   hostWidth,
   hostHeight,
@@ -142,6 +144,46 @@ export function InfiniteCanvasViewport<T>({
     detailLodFrozen,
   };
 
+  const scale = Number.isFinite(viewport.scale) && viewport.scale > 0 ? viewport.scale : 1;
+  const worldLayers = (
+    <>
+      <CanvasEdgeLayer tier="under" {...edgeLayerCommon} />
+      <InfiniteCanvasNodeLayer
+        nodesWithPlaceholder={nodesWithPlaceholder}
+        nodeLastDraggedAt={nodeLastDraggedAt}
+        renderContentBounds={renderContentBounds}
+        dragPositions={dragPositions}
+        isPostCommitFrozen={isPostCommitFrozen}
+        isNodeDragActive={isNodeDragActive}
+        postCommitFreezePositions={postCommitFreezePositions}
+        frozenPositions={frozenPositions}
+        boxSelectedNodeIds={boxSelectedNodeIds}
+        draggingId={draggingId}
+        scale={viewport.scale}
+        viewport={viewport}
+        hostWidth={hostWidth}
+        hostHeight={hostHeight}
+        hostSizeReady={hostSizeReady}
+        isMarqueeActive={isMarqueeActive}
+        isMiddlePanning={isMiddlePanning}
+        renderNode={renderNode}
+        renderPlaceholder={renderPlaceholder}
+        startResize={startResize}
+        resizeNodeId={resizeNodeId}
+        resizeDimensions={resizeDimensions}
+        resetSizeNodeId={resetSizeNodeId}
+        resetSizeDimensions={resetSizeDimensions}
+        detailLodEnabled={detailLodEnabled}
+        detailLodFrozen={detailLodFrozen}
+        resolveNodeSilhouetteVm={resolveNodeSilhouetteVm}
+        onSilhouetteNodeContextMenu={onSilhouetteNodeContextMenu}
+      />
+      {promotedEdgeIds.size > 0 ? (
+        <CanvasEdgeLayer tier="over" {...edgeLayerCommon} />
+      ) : null}
+    </>
+  );
+
   return (
     <>
       {showGrid && (
@@ -166,43 +208,10 @@ export function InfiniteCanvasViewport<T>({
           ...(resolveWorldLayerContainStyle()),
         }}
       >
-        <CanvasViewportScaleContext.Provider
-          value={Number.isFinite(viewport.scale) && viewport.scale > 0 ? viewport.scale : 1}
-        >
-        <CanvasEdgeLayer tier="under" {...edgeLayerCommon} />
-        <InfiniteCanvasNodeLayer
-          nodesWithPlaceholder={nodesWithPlaceholder}
-          nodeLastDraggedAt={nodeLastDraggedAt}
-          renderContentBounds={renderContentBounds}
-          dragPositions={dragPositions}
-          isPostCommitFrozen={isPostCommitFrozen}
-          isNodeDragActive={isNodeDragActive}
-          postCommitFreezePositions={postCommitFreezePositions}
-          frozenPositions={frozenPositions}
-          boxSelectedNodeIds={boxSelectedNodeIds}
-          draggingId={draggingId}
-          scale={viewport.scale}
-          viewport={viewport}
-          hostWidth={hostWidth}
-          hostHeight={hostHeight}
-          hostSizeReady={hostSizeReady}
-          isMarqueeActive={isMarqueeActive}
-          isMiddlePanning={isMiddlePanning}
-          renderNode={renderNode}
-          renderPlaceholder={renderPlaceholder}
-          startResize={startResize}
-          resizeNodeId={resizeNodeId}
-          resizeDimensions={resizeDimensions}
-          resetSizeNodeId={resetSizeNodeId}
-          resetSizeDimensions={resetSizeDimensions}
-          detailLodEnabled={detailLodEnabled}
-          detailLodFrozen={detailLodFrozen}
-          resolveNodeSilhouetteVm={resolveNodeSilhouetteVm}
-          onSilhouetteNodeContextMenu={onSilhouetteNodeContextMenu}
-        />
-        {promotedEdgeIds.size > 0 ? (
-          <CanvasEdgeLayer tier="over" {...edgeLayerCommon} />
-        ) : null}
+        <CanvasViewportScaleContext.Provider value={scale}>
+          {HostScaleContext ? (
+            <HostScaleContext.Provider value={scale}>{worldLayers}</HostScaleContext.Provider>
+          ) : worldLayers}
         </CanvasViewportScaleContext.Provider>
       </div>
 

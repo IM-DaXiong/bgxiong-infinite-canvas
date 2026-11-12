@@ -2,6 +2,8 @@
  * Type definitions for the infinite canvas system, including node, viewport,
  * and position interfaces.
  */
+import type { Context } from "react";
+
 /** 节点尺寸调整提交 */
 export interface NodeResizeCommit {
   id: string;
@@ -207,6 +209,8 @@ export interface MasonryResult {
 /** 主组件 Props */
 export interface InfiniteCanvasProps<T = unknown> {
   useDefaultTheme?: boolean;
+  /** Supplies the world-layer scale to existing host content through its own context. */
+  worldLayerScaleContext?: Context<number>;
   formatNodeStats?: (kinds: (CanvasNodeSilhouetteKind | undefined)[], edgeCount: number) => string | null;
   onHistoryGesture?: (gesture: CanvasHistoryGesture) => void;
   /** 全部节点数据 */

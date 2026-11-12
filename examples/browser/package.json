@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@bgxiong/infinite-canvas": "file:vendor/bgxiong-infinite-canvas-0.1.0-rc.1.tgz",
+    "@bgxiong/infinite-canvas": "file:vendor/bgxiong-infinite-canvas-0.1.0-rc.2.tgz",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
