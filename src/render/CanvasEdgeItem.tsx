@@ -10,6 +10,7 @@ export interface CanvasEdgeItemProps<T> {
   fromRel: { x: number; y: number };
   toRel: { x: number; y: number };
   scale: number;
+  useViewportStrokeWidths?: boolean;
   fromNode?: CanvasNode<T>;
   toNode?: CanvasNode<T>;
   layerPromotedStroke: boolean;
@@ -21,6 +22,7 @@ export function CanvasEdgeItem<T>({
   fromRel,
   toRel,
   scale,
+  useViewportStrokeWidths,
   fromNode,
   toNode,
   layerPromotedStroke,
@@ -34,6 +36,7 @@ export function CanvasEdgeItem<T>({
         fromPosition: fromRel,
         toPosition: toRel,
         scale,
+        useViewportStrokeWidths,
         fromNode,
         toNode,
         layerPromotedStroke,

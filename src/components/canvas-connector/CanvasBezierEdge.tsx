@@ -30,6 +30,7 @@ export type CanvasBezierEdgeProps = {
   fromPosition: { x: number; y: number };
   toPosition: { x: number; y: number };
   scale: number;
+  useViewportStrokeWidths?: boolean;
   fromNode?: { x: number; y: number; width: number; height: number };
   toNode?: { x: number; y: number; width: number; height: number };
   toPortIndex: number;
@@ -60,6 +61,7 @@ export function CanvasBezierEdge({
   fromPosition,
   toPosition,
   scale,
+  useViewportStrokeWidths,
   fromNode,
   toNode,
   toPortIndex,
@@ -151,6 +153,7 @@ export function CanvasBezierEdge({
         strokeWidth={hitWidth}
         strokeLinecap="round"
         style={{
+          strokeWidth: useViewportStrokeWidths ? "var(--ic-edge-hit-width)" : undefined,
           pointerEvents: hitPointerEventsBlocked ? "none" : "stroke",
           cursor: hitPointerEventsBlocked ? "default" : "pointer",
         }}
@@ -171,6 +174,9 @@ export function CanvasBezierEdge({
         strokeWidth={duplicate ? edgeStrokeWorldPx(EDGE_SELECTED_WIDTH_PX + 2, scale) : visibleWidth}
         strokeLinecap="round"
         style={{
+          strokeWidth: useViewportStrokeWidths
+            ? duplicate ? "var(--ic-edge-duplicate-width)" : selected ? "var(--ic-edge-selected-width)" : "var(--ic-edge-visible-width)"
+            : undefined,
           pointerEvents: "none",
           cursor: selected ? "default" : "pointer",
         }}

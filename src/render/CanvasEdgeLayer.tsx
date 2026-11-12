@@ -33,6 +33,7 @@ export interface CanvasEdgeLayerProps<T> {
   positionMap: Map<string, { x: number; y: number }>;
   edgeNodeSnapshotMap: Map<string, CanvasNode<T>>;
   scale: number;
+  useViewportStrokeWidths?: boolean;
   renderEdge?: (props: EdgeRenderProps) => ReactNode;
   detailLodFrozen?: boolean;
   edgePortGeometryKey?: string;
@@ -65,6 +66,7 @@ function CanvasEdgeLayerInner<T>({
   positionMap,
   edgeNodeSnapshotMap,
   scale,
+  useViewportStrokeWidths,
   renderEdge,
   submitBadgeEdgeIds,
 }: CanvasEdgeLayerProps<T>) {
@@ -141,6 +143,7 @@ function CanvasEdgeLayerInner<T>({
           fromRel={row.fromRel}
           toRel={row.toRel}
           scale={scale}
+          useViewportStrokeWidths={useViewportStrokeWidths}
           fromNode={row.fromNode}
           toNode={row.toNode}
           layerPromotedStroke={tier === "over"}

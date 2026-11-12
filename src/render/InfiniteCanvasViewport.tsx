@@ -4,7 +4,7 @@
  * 职责：grid · 世界层 transform · 边层 · 节点层 · 框选 overlay
  */
 
-import type { Context, ReactNode } from 'react';
+import type { Context, CSSProperties, ReactNode } from 'react';
 import type {
   CanvasNode,
   CanvasEdge,
@@ -21,6 +21,9 @@ import type { ContentBounds } from '../core/types';
 import { CanvasEdgeLayer } from './CanvasEdgeLayer';
 import { InfiniteCanvasNodeLayer } from './InfiniteCanvasNodeLayer';
 import { EMPTY_PROMOTED_EDGE_IDS, EMPTY_SUBMIT_BADGE_EDGE_IDS } from './edgeLayerShared';
+import { CANVAS_NODE_SILHOUETTE_ENTER_SCALE } from './canvasNodeDetailTier';
+import { EDGE_HIT_WIDTH_PX, EDGE_SELECTED_WIDTH_PX, EDGE_VISIBLE_WIDTH_PX } from '../domain/canvas-connector/visual/tokens';
+import { edgeStrokeWorldPx } from '../domain/canvas-connector/geometry/edgeStrokeWidth';
 
 interface MarqueeRect {
   left: number;
@@ -51,6 +54,7 @@ export interface InfiniteCanvasViewportProps<T> {
   positionMap: Map<string, { x: number; y: number }>;
   edgeNodeSnapshotMap: Map<string, CanvasNode<T>>;
   renderEdge?: (props: EdgeRenderProps) => ReactNode;
+  useViewportEdgeStrokeWidths?: boolean;
   /** INV-IC-EDGE-PORT-GEO: inbound port geometry fingerprint for EdgeLayer memo. */
   edgePortGeometryKey?: string;
   promotedEdgeIds?: ReadonlySet<string>;
@@ -100,6 +104,7 @@ export function InfiniteCanvasViewport<T>({
   positionMap,
   edgeNodeSnapshotMap,
   renderEdge,
+  useViewportEdgeStrokeWidths,
   edgePortGeometryKey,
   promotedEdgeIds = EMPTY_PROMOTED_EDGE_IDS,
   submitBadgeEdgeIds = EMPTY_SUBMIT_BADGE_EDGE_IDS,
@@ -124,6 +129,16 @@ export function InfiniteCanvasViewport<T>({
   resolveNodeSilhouetteVm,
   onSilhouetteNodeContextMenu,
 }: InfiniteCanvasViewportProps<T>) {
+  const scale = Number.isFinite(viewport.scale) && viewport.scale > 0 ? viewport.scale : 1;
+  // Far-zoom screenConstant anchors are fixed in world space and the motion layer is hidden.
+  // The world transform and inherited stroke widths can change without rebuilding the paths.
+  const useViewportStrokeWidths = Boolean(renderEdge && useViewportEdgeStrokeWidths && scale < CANVAS_NODE_SILHOUETTE_ENTER_SCALE);
+  const edgeStrokeStyle = useViewportStrokeWidths ? {
+    '--ic-edge-hit-width': `${EDGE_HIT_WIDTH_PX / Math.max(scale, 0.001)}px`,
+    '--ic-edge-visible-width': `${edgeStrokeWorldPx(EDGE_VISIBLE_WIDTH_PX, scale)}px`,
+    '--ic-edge-selected-width': `${edgeStrokeWorldPx(EDGE_SELECTED_WIDTH_PX, scale)}px`,
+    '--ic-edge-duplicate-width': `${edgeStrokeWorldPx(EDGE_SELECTED_WIDTH_PX + 2, scale)}px`,
+  } as CSSProperties : undefined;
   const edgeLayerCommon = {
     edges,
     cw,
@@ -137,7 +152,8 @@ export function InfiniteCanvasViewport<T>({
     frozenPositions,
     positionMap,
     edgeNodeSnapshotMap,
-    scale: viewport.scale,
+    scale: useViewportStrokeWidths ? CANVAS_NODE_SILHOUETTE_ENTER_SCALE / 2 : viewport.scale,
+    useViewportStrokeWidths,
     renderEdge,
     edgePortGeometryKey,
     promotedEdgeIds,
@@ -146,7 +162,6 @@ export function InfiniteCanvasViewport<T>({
     detailLodFrozen,
   };
 
-  const scale = Number.isFinite(viewport.scale) && viewport.scale > 0 ? viewport.scale : 1;
   const worldLayers = (
     <>
       <CanvasEdgeLayer tier="under" {...edgeLayerCommon} />
@@ -209,6 +224,7 @@ export function InfiniteCanvasViewport<T>({
           left: renderContentBounds.minX,
           top: renderContentBounds.minY,
           ...(resolveWorldLayerContainStyle()),
+          ...edgeStrokeStyle,
         }}
       >
         <CanvasViewportScaleContext.Provider value={scale}>

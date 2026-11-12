@@ -177,6 +177,8 @@ export interface EdgeRenderProps {
   fromPosition: WorldPosition;
   toPosition: WorldPosition;
   scale: number;
+  /** When true, scale is a far-zoom geometry representative. Pass this flag to CanvasBezierEdge. */
+  useViewportStrokeWidths?: boolean;
   fromNode?: CanvasNode<unknown>;
   toNode?: CanvasNode<unknown>;
   /** over 层渲染时为 true；Consumer 用于与 selected 合并高亮 */
@@ -351,6 +353,8 @@ export interface InfiniteCanvasProps<T = unknown> {
   ) => void;
   /** 连线渲染器（可选） */
   renderEdge?: (props: EdgeRenderProps) => React.ReactNode;
+  /** Opt in when renderEdge uses CanvasBezierEdge with screenConstant port profiles on both ends. */
+  useViewportEdgeStrokeWidths?: boolean;
   /**
    * 入边口几何指纹（INV-IC-EDGE-PORT-GEO）。连线宿主必传 `buildCanvasEdgePortGeometryKey`。
    * 未传视为 undefined===undefined（masonry 合法）。

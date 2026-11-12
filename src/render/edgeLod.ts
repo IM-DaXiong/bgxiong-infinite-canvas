@@ -113,6 +113,7 @@ export type EdgeLayerMemoInput = {
   positionMap: Map<string, { x: number; y: number }>;
   edgeNodeSnapshotMap: Map<string, unknown>;
   scale: number;
+  useViewportStrokeWidths?: boolean;
   detailLodFrozen?: boolean;
   /** INV-IC-EDGE-PORT-GEO-01: inbound visibleCount / portYs / toPortIndex fingerprint. */
   edgePortGeometryKey?: string;
@@ -131,6 +132,7 @@ export function edgeLayerPropsEqual(
 ): boolean {
   if (prev.tier !== next.tier) return false;
   if (prev.scale !== next.scale) return false;
+  if (prev.useViewportStrokeWidths !== next.useViewportStrokeWidths) return false;
   if (prev.cw !== next.cw) return false;
   if (prev.ch !== next.ch) return false;
   if (prev.detailLodFrozen !== next.detailLodFrozen) return false;

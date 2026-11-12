@@ -217,6 +217,7 @@ function Graph({ fixture, selectFixture, reset }: {
           onNodeResizeCommit={({ id, width, height }) => update(id, (node) => ({ ...node, width, height }))}
           resolveTileResetSize={(id) => defaults.nodes.find((node) => node.id === id) ?? null}
           edgePortGeometryKey={portKey}
+          useViewportEdgeStrokeWidths
           submitBadgeEdgeIds={badgeIds}
           renderNode={renderNode}
           renderEdge={(props) => (

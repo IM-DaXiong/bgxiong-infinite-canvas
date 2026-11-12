@@ -20,7 +20,7 @@ import {
 } from '../constants';
 import { CanvasNodeBusyBusContext } from './canvasNodeBusyBus';
 import { CanvasNodeSilhouette } from './CanvasNodeSilhouette';
-import { computeProjectedCssMaxEdgePx } from './canvasNodeDetailTier';
+import { CANVAS_NODE_SILHOUETTE_MICRO_CSS_PX, computeProjectedCssMaxEdgePx } from './canvasNodeDetailTier';
 
 /** 片段画布 inline video 瓦片：node.data.videoTilePreview 投影 SSOT */
 function nodeHasInlineVideoPreview(node: CanvasNode<unknown>): boolean {
@@ -59,6 +59,17 @@ export interface CanvasNodeShellProps<T> {
   startResize: (nodeId: string, e: React.PointerEvent, mode?: CanvasTileResizeMode) => void;
 }
 
+function sameShellScale<T>(prev: CanvasNodeShellProps<T>, next: CanvasNodeShellProps<T>): boolean {
+  if (prev.scale === next.scale) return true;
+  // A micro silhouette has only a capped world-space border and a solid fill.
+  const maxScale = Math.max(prev.scale, next.scale);
+  return prev.detailTier === "silhouette" && next.detailTier === "silhouette"
+    && !prev.placeholder && !next.placeholder && !!prev.silhouetteVm && !!next.silhouetteVm
+    && prev.scale > 0 && next.scale > 0 && maxScale <= 1
+    && computeProjectedCssMaxEdgePx(next.nodeWidth, next.nodeHeight, maxScale)
+      < CANVAS_NODE_SILHOUETTE_MICRO_CSS_PX;
+}
+
 function shellPropsEqual<T>(prev: CanvasNodeShellProps<T>, next: CanvasNodeShellProps<T>): boolean {
   return (
     prev.node.id === next.node.id
@@ -72,7 +83,7 @@ function shellPropsEqual<T>(prev: CanvasNodeShellProps<T>, next: CanvasNodeShell
     && prev.stackOrder === next.stackOrder
     && prev.isThisResizing === next.isThisResizing
     && (prev.isSizeAnimating ?? false) === (next.isSizeAnimating ?? false)
-    && prev.scale === next.scale
+    && sameShellScale(prev, next)
     && prev.inViewport === next.inViewport
     && prev.isMiddlePanning === next.isMiddlePanning
     && prev.isMarqueeActive === next.isMarqueeActive
