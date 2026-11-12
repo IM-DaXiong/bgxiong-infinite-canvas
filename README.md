@@ -9,11 +9,11 @@ The library does not need the desktop application or a database.
 Use Node.js 20.19+ on the 20.x line, or Node.js 22.12+ on supported newer lines.
 This candidate was tested with Node.js 25.9.0 and npm 11.12.1.
 
-A complete review bundle includes the locked tarball at
-`examples/browser/vendor/bgxiong-infinite-canvas-0.1.0-rc.4.tgz`. If you
-checked out the source separately, place the matching tarball at that location
-before installing. See [release and verification instructions](RELEASING.md)
-for its digest.
+Download and extract the bundle from the [private rc.4 release](https://github.com/IM-DaXiong/bgxiong-infinite-canvas/releases/tag/v0.1.0-rc.4).
+It includes the example and its locked tarball at
+`examples/browser/vendor/bgxiong-infinite-canvas-0.1.0-rc.4.tgz`. If you cloned
+this repository, copy that tarball into the same path in the checkout.
+See [release and verification instructions](RELEASING.md) for its digest.
 
 ```sh
 cd examples/browser
@@ -47,5 +47,5 @@ updates, render callbacks, port gestures and graph commits. The
 own CSS variables. The package has no persistence backend.
 
 From the library root, `npm ci`, `npm test`, and `npm run build` verify the
-source. See [third-party notices](THIRD_PARTY_NOTICES.md). This is an internal
-candidate; the project source license has not been assigned.
+source. See [third-party notices](THIRD_PARTY_NOTICES.md). Access is through
+the private repository. The project source license is pending a future decision.

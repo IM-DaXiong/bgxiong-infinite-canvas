@@ -7,7 +7,10 @@
 - Tarball: `bgxiong-infinite-canvas-0.1.0-rc.4.tgz`.
 - SHA-256: `57a094941511eb0b3f24471beb79c76f5d6bf72d76744969d0d2fa3d41029731`.
 - Exports: `.` (JavaScript and TypeScript declarations) and `./styles.css`.
-- Status: internal review. No npm version or public download has been published.
+- Distribution: [private GitHub release](https://github.com/IM-DaXiong/bgxiong-infinite-canvas/releases/tag/v0.1.0-rc.4), with access controlled
+  by repository permissions.
+- Assets: `bgxiong-infinite-canvas-0.1.0-rc.4-private.zip` and its `SHA256SUMS`.
+  The bundle includes the frozen tarball, example, and third-party license texts.
 
 The source snapshot contains only the standalone package source, tests, package
 locks, the browser example and its sample image, plus documentation. The example
@@ -16,8 +19,9 @@ has no dependency on the desktop checkout or on the desktop data directory.
 
 ## Verify a local copy
 
-From the root of the extracted review bundle, verify the tarball before running
-the example. On PowerShell:
+Check the SHA-256 of the downloaded ZIP against the `SHA256SUMS` release
+asset. Then extract the ZIP and verify the nested tarball before running the
+example. On PowerShell:
 
 ```powershell
 $pack = 'examples/browser/vendor/bgxiong-infinite-canvas-0.1.0-rc.4.tgz'
@@ -32,11 +36,10 @@ Then follow [the browser example instructions](README.md#run-the-browser-example
 For a clean trial, use a new directory with no `node_modules` and use
 `npm ci --cache <new-empty-cache-directory>` to avoid reusing the usual cache.
 
-## Public release criteria
+## Future public release criteria
 
 1. Record the rights holder's project license, copyright notice and approved
-   file scope. Use the standalone repository name `bgxiong-infinite-canvas`
-   if approved. Do not import history or content from the desktop repository.
+   file scope. The standalone source and private release are maintained here.
 2. Include the project `LICENSE`, [third-party notices](THIRD_PARTY_NOTICES.md)
    and their license texts in both the source and the package. The frozen rc.4
    lacks these package files and declares `private: true`. Leave it unchanged.

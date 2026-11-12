@@ -19,6 +19,6 @@
   fonts.
 
 These notices do not grant a license to the project's own code. The notice
-texts accompany this internal review; the already frozen npm tarball does
-not contain them. A versioned public build must include the notices in the
+texts accompany the frozen npm tarball in the private release bundle.
+Keep the bundle and its notices together. A versioned public build must include the notices in the
 tarball itself.
