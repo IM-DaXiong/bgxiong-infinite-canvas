@@ -653,6 +653,7 @@ export function useInfiniteCanvasCompose<T>(props: InfiniteCanvasProps<T>) {
     boxSelectedNodeIds,
     draggingId,
     isMarqueeActive,
+    nodeRendererUsesMarqueeState: props.nodeRendererUsesMarqueeState,
     isMiddlePanning,
     nodeLastDraggedAt,
     startResize,

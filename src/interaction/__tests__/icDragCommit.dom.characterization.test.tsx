@@ -18,6 +18,19 @@ import type { CanvasInteractionApi } from '../../types';
 import { useCanvasViewportScale } from '../../canvas-chrome/CanvasViewportScaleContext';
 
 describe('IC Drag DOM Characterization', () => {
+  it('mounts only nodes in the first measured viewport', async () => {
+    const renderNode = vi.fn(({ node }) => (
+      <div data-canvas-node data-node-id={node.id}>{node.id}</div>
+    ));
+    const { container } = await renderICReady({
+      nodes: [makeNode('near', 100, 100), makeNode('far', 3000, 3000)],
+      renderNode,
+    });
+
+    expect(getNodeEl(container, 'near').textContent).toBe('near');
+    expect(renderNode.mock.calls.map(([props]) => props.node.id)).not.toContain('far');
+  });
+
   it('shares the world-layer zoom with host and package content without remounting it', async () => {
     const HostScale = createContext(1);
     const canvasInteractionRef: { current: CanvasInteractionApi | null } = { current: null };

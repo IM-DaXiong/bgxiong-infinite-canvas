@@ -63,7 +63,7 @@ export function useCanvasLayeredDragWindowing<T>(
 
   const legacyDragBypassWindowing =
     !CANVAS_PERF_LAYERED_DRAG_MOUNT && (dragSessionActive || draggingId !== null);
-  const bypassWindowing = !hostSizeReady || legacyDragBypassWindowing;
+  const bypassWindowing = legacyDragBypassWindowing;
   const layeredDragMount =
     CANVAS_PERF_LAYERED_DRAG_MOUNT && (dragSessionActive || draggingId !== null);
 
@@ -124,13 +124,16 @@ export function useCanvasLayeredDragWindowing<T>(
     ...(layeredDragMount ? layeredDragForceMountIds : []),
   ]), [pinnedNodeIds, layeredDragMount, layeredDragForceMountIds]);
   const visibleIdsEffective = useMemo(() => {
+    if (!hostSizeReady) return new Set<string>();
     if (bypassWindowing) return new Set(nodesForSpatial.map((n) => n.id));
     const ids = new Set(visibleIds);
     for (const id of mountedIds) ids.add(id);
     return ids;
-  }, [bypassWindowing, nodesForSpatial, visibleIds, mountedIds]);
+  }, [hostSizeReady, bypassWindowing, nodesForSpatial, visibleIds, mountedIds]);
 
   const visibleNodesArray = useMemo(() => {
+    // The root measures itself on mount. Its unmeasured viewport has no drawable nodes yet.
+    if (!hostSizeReady) return [];
     if (bypassWindowing) return nodesForSpatial;
     if (mountedIds.size) {
       return mergeWindowedNodesWithPinned(
@@ -142,6 +145,7 @@ export function useCanvasLayeredDragWindowing<T>(
     }
     return visibleNodes;
   }, [
+    hostSizeReady,
     bypassWindowing,
     nodesForSpatial,
     visibleNodes,

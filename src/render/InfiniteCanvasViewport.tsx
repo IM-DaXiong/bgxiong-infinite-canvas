@@ -62,6 +62,7 @@ export interface InfiniteCanvasViewportProps<T> {
   boxSelectedNodeIds: Set<string>;
   draggingId: string | null;
   isMarqueeActive: boolean;
+  nodeRendererUsesMarqueeState?: boolean;
   isMiddlePanning: boolean;
   nodeLastDraggedAt: Record<string, number>;
   startResize: (nodeId: string, e: React.PointerEvent, mode?: import('../types').CanvasTileResizeMode) => void;
@@ -109,6 +110,7 @@ export function InfiniteCanvasViewport<T>({
   boxSelectedNodeIds,
   draggingId,
   isMarqueeActive,
+  nodeRendererUsesMarqueeState,
   isMiddlePanning,
   nodeLastDraggedAt,
   startResize,
@@ -165,6 +167,7 @@ export function InfiniteCanvasViewport<T>({
         hostHeight={hostHeight}
         hostSizeReady={hostSizeReady}
         isMarqueeActive={isMarqueeActive}
+        nodeRendererUsesMarqueeState={nodeRendererUsesMarqueeState}
         isMiddlePanning={isMiddlePanning}
         renderNode={renderNode}
         renderPlaceholder={renderPlaceholder}

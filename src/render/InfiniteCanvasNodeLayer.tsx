@@ -44,6 +44,7 @@ export interface InfiniteCanvasNodeLayerProps<T> {
   /** false 时乐观 inViewport=true（对齐 windowing bypass；避免 hostSize=0 误伤 content-visibility） */
   hostSizeReady?: boolean;
   isMarqueeActive: boolean;
+  nodeRendererUsesMarqueeState?: boolean;
   isMiddlePanning: boolean;
   renderNode: (props: NodeRenderProps<T>) => ReactNode;
   renderPlaceholder?: (node: CanvasNode<T>, isNew: boolean) => ReactNode;
@@ -91,6 +92,7 @@ export function InfiniteCanvasNodeLayer<T>({
   hostHeight,
   hostSizeReady = true,
   isMarqueeActive,
+  nodeRendererUsesMarqueeState = true,
   isMiddlePanning,
   renderNode,
   renderPlaceholder,
@@ -253,7 +255,7 @@ export function InfiniteCanvasNodeLayer<T>({
             scale={scale}
             inViewport={effectiveInViewport}
             isMiddlePanning={isMiddlePanning}
-            isMarqueeActive={isMarqueeActive}
+            isMarqueeActive={nodeRendererUsesMarqueeState && isMarqueeActive}
             placeholder={placeholder}
             detailTier={detailTier}
             silhouetteVm={silhouetteVm}

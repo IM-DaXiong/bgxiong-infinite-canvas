@@ -231,14 +231,13 @@ export function createCanvasRootMouseUpHandler(
         finishedMarquee != null &&
         (finishedMarquee.width > 5 || finishedMarquee.height > 5);
       if (hadMeaningfulMarquee && finishedMarquee) {
-        const hitIds = new Set(getRuntime().boxSelectedNodeIdsRef.current);
+        const hitIds = getRuntime().boxSelectedNodeIdsRef.current;
         log("IC_MARQUEE_DOM_HIT", "marquee_up_commit", {
           hitCount: hitIds.size,
           reusedMoveSnapshot: true,
           w: finishedMarquee.width,
           h: finishedMarquee.height,
         });
-        getRuntime().applyBoxSelection(hitIds);
         // INV-LINK-MARQUEE-02: commit with finishedMarquee so edge-only hits persist.
         // Overlay is cleared below; do not emit null (that is blank-click clear).
         getRuntime().emitSelectionChange(hitIds, finishedMarquee);

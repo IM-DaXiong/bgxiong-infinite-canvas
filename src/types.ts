@@ -332,6 +332,8 @@ export interface InfiniteCanvasProps<T = unknown> {
   clickSelectMode?: "default" | "toggle-single" | "toggle-multi" | "select-add";
   /** 单个节点渲染器（业务方实现） */
   renderNode: (props: NodeRenderProps<T>) => React.ReactNode;
+  /** Set false when renderNode does not consume isMarqueeActive. Defaults to true. */
+  nodeRendererUsesMarqueeState?: boolean;
   /** 占位节点渲染器（新节点进入视口但尚未挂载时显示） */
   renderPlaceholder?: (node: CanvasNode<T>, isNew: boolean) => React.ReactNode;
   /**
