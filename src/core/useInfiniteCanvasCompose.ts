@@ -677,6 +677,8 @@ export function useInfiniteCanvasCompose<T>(props: InfiniteCanvasProps<T>) {
     resizeDimensions,
     isMiddlePanning,
     isMarqueeActive,
+    isResizeBlockingDrag,
+    disabled,
     viewportProps,
   };
 }

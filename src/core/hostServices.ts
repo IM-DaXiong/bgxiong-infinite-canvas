@@ -10,6 +10,8 @@ export interface CanvasHostServices {
   markWheelPanSessionLock?: (untilMs: number) => void;
   clearWheelPanSessionLock?: () => void;
   registerCanvasZoomTo100Handler?: (id: string, zoom: () => void) => () => void;
+  registerCanvasZoomInHandler?: (id: string, zoom: () => void) => () => void;
+  registerCanvasZoomOutHandler?: (id: string, zoom: () => void) => () => void;
   isCanvasTileDeleteWindow?: () => boolean;
 }
 
@@ -42,6 +44,14 @@ export function clearWheelPanSessionLock(): void {
 
 export function registerCanvasZoomTo100Handler(id: string, zoom: () => void): (() => void) | undefined {
   return services.registerCanvasZoomTo100Handler?.(id, zoom);
+}
+
+export function registerCanvasZoomInHandler(id: string, zoom: () => void): (() => void) | undefined {
+  return services.registerCanvasZoomInHandler?.(id, zoom);
+}
+
+export function registerCanvasZoomOutHandler(id: string, zoom: () => void): (() => void) | undefined {
+  return services.registerCanvasZoomOutHandler?.(id, zoom);
 }
 
 export function isCanvasTileDeleteWindow(): boolean {

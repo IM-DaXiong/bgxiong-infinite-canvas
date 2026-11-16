@@ -382,6 +382,11 @@ export interface InfiniteCanvasProps<T = unknown> {
   /** 内置 ZoomHud 登记 Shift+Z → 100% 的焦点 id（CANVAS_RESET_IDS） */
   zoomHudFocusCanvasId?: string;
   /**
+   * When true with zoomHudFocusCanvasId, register host keyboard zoom-in/out
+   * (Alt+/-) via hostServices. Pointer-at-host when known; else viewport center.
+   */
+  keyboardZoomStepEnabled?: boolean;
+  /**
    * 左上角节点/连线统计 HUD。默认 true；与 showZoomControls 解耦。
    * 选图器 / 分镜历史等非主图工作面传 false（INV-CANVAS-STATS-04）。
    */

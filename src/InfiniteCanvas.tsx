@@ -3,6 +3,7 @@
  *
  * K7 薄壳：编排见 core/useInfiniteCanvasCompose · 渲染见 render/InfiniteCanvasViewport。
  */
+import { useEffect, useRef } from 'react';
 import type { InfiniteCanvasProps } from './types';
 import { CANVAS_ZOOM_STEP_FACTOR, CANVAS_MIN_SCALE } from './constants';
 import { CanvasZoomHud } from './components/CanvasZoomHud';
@@ -10,6 +11,14 @@ import { CanvasNodeStatsHud } from './components/CanvasNodeStatsHud';
 import { CanvasTileResizeSizeTip } from './components/CanvasTileResizeSizeTip';
 import { useInfiniteCanvasCompose } from './core/useInfiniteCanvasCompose';
 import { InfiniteCanvasViewport } from './render/InfiniteCanvasViewport';
+import {
+  registerCanvasZoomInHandler,
+  registerCanvasZoomOutHandler,
+} from './core/hostServices';
+import {
+  keyboardZoomStepFactor,
+  resolveKeyboardZoomAnchor,
+} from './utils/keyboardZoomStep';
 
 export function InfiniteCanvas<T = unknown>(props: InfiniteCanvasProps<T>) {
   const {
@@ -23,6 +32,7 @@ export function InfiniteCanvas<T = unknown>(props: InfiniteCanvasProps<T>) {
     onReset: onResetOverride,
     resetLabel,
     zoomHudFocusCanvasId,
+    keyboardZoomStepEnabled = false,
     nodes,
     edges = [],
     resolveNodeSilhouetteVm,
@@ -38,8 +48,67 @@ export function InfiniteCanvas<T = unknown>(props: InfiniteCanvasProps<T>) {
     resizeDimensions,
     isMiddlePanning,
     isMarqueeActive,
+    isResizeBlockingDrag,
+    disabled,
     viewportProps,
   } = useInfiniteCanvasCompose(props);
+
+  const pointerHostRef = useRef<{ x: number; y: number } | null>(null);
+  const zoomAtRef = useRef(zoomAt);
+  zoomAtRef.current = zoomAt;
+  const isResizeBlockingDragRef = useRef(isResizeBlockingDrag);
+  isResizeBlockingDragRef.current = isResizeBlockingDrag;
+  const disabledRef = useRef(disabled);
+  disabledRef.current = disabled;
+
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const onMove = (ev: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      pointerHostRef.current = {
+        x: ev.clientX - r.left - el.clientLeft,
+        y: ev.clientY - r.top - el.clientTop,
+      };
+    };
+    const onLeave = () => {
+      pointerHostRef.current = null;
+    };
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerleave', onLeave);
+    return () => {
+      el.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointerleave', onLeave);
+    };
+  }, [rootRef]);
+
+  useEffect(() => {
+    if (!keyboardZoomStepEnabled || !zoomHudFocusCanvasId) return;
+    const step = (direction: 'in' | 'out') => {
+      if (disabledRef.current || isResizeBlockingDragRef.current()) return;
+      const el = rootRef.current;
+      if (!el) return;
+      const { anchorX, anchorY } = resolveKeyboardZoomAnchor({
+        hostWidth: el.clientWidth,
+        hostHeight: el.clientHeight,
+        pointerHost: pointerHostRef.current,
+      });
+      const origin = renderContentBoundsRef.current;
+      zoomAtRef.current(
+        anchorX,
+        anchorY,
+        keyboardZoomStepFactor(direction),
+        { x: origin.minX, y: origin.minY },
+        { source: 'user', kind: 'wheel' },
+      );
+    };
+    const unIn = registerCanvasZoomInHandler(zoomHudFocusCanvasId, () => step('in'));
+    const unOut = registerCanvasZoomOutHandler(zoomHudFocusCanvasId, () => step('out'));
+    return () => {
+      unIn?.();
+      unOut?.();
+    };
+  }, [keyboardZoomStepEnabled, zoomHudFocusCanvasId, rootRef, renderContentBoundsRef]);
 
   return (
     <div
