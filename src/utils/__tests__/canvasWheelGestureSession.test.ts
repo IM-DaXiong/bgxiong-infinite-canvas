@@ -208,30 +208,17 @@ describe("createCanvasWheelGestureSession", () => {
     session.dispose();
   });
 
-  it("normalizes host horizontal finger deltas after lock_pan is confirmed", () => {
+  it("keeps the horizontal scroll polarity recorded for the physical Windows swipe", () => {
     const session = createCanvasWheelGestureSession({
-      reportsHorizontalWheelGestureDelta: true,
       onDeferredApplies: () => {
-        throw new Error("diagonal pan must be immediate");
+        throw new Error("horizontal pan must be immediate");
       },
     });
-    expect(consumeFromEv(session, wheel({ deltaX: 18, deltaY: -6 }), 10)).toEqual([
-      { kind: "pan", dx: -18, dy: -6, gesture: "lock_pan" },
+    expect(consumeFromEv(session, wheel({ deltaX: -102 }), 10)).toEqual([
+      { kind: "pan", dx: -102, dy: 0, gesture: "lock_pan" },
     ]);
-    expect(consumeFromEv(session, wheel({ deltaX: -18, deltaY: 6 }), 20)).toEqual([
+    expect(consumeFromEv(session, wheel({ deltaX: 18, deltaY: 6 }), 20)).toEqual([
       { kind: "pan", dx: 18, dy: 6, gesture: "lock_pan" },
-    ]);
-    session.dispose();
-  });
-
-  it("keeps scroll-signed horizontal deltas when the host does not report finger motion", () => {
-    const session = createCanvasWheelGestureSession({
-      onDeferredApplies: () => {
-        throw new Error("diagonal pan must be immediate");
-      },
-    });
-    expect(consumeFromEv(session, wheel({ deltaX: 18, deltaY: -6 }), 10)).toEqual([
-      { kind: "pan", dx: 18, dy: -6, gesture: "lock_pan" },
     ]);
     session.dispose();
   });

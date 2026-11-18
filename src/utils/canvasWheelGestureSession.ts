@@ -45,7 +45,6 @@ export interface CanvasWheelGestureSession {
 
 export interface CanvasWheelGestureSessionOptions {
   onDeferredApplies: (applies: CanvasWheelSessionApply[]) => void;
-  reportsHorizontalWheelGestureDelta?: boolean;
   setTimeoutFn?: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>;
   clearTimeoutFn?: (id: ReturnType<typeof setTimeout>) => void;
 }
@@ -106,10 +105,7 @@ export function createCanvasWheelGestureSession(
 
   const applyLockPan = (nowMs: number, pixelDx: number, pixelDy: number): CanvasWheelSessionApply => {
     lockUntilMs = nowMs + CANVAS_WHEEL_SESSION_LOCK_IDLE_MS;
-    // The coalescer consumes scroll deltas. Normalize the host's horizontal
-    // gesture delta only for pixel events classified as pan, before inertia.
-    const scrollDx = opts.reportsHorizontalWheelGestureDelta ? -pixelDx : pixelDx;
-    const { dx, dy } = mapWheelRawToPanDelta(scrollDx, pixelDy);
+    const { dx, dy } = mapWheelRawToPanDelta(pixelDx, pixelDy);
     return { kind: "pan", dx, dy, gesture: "lock_pan" };
   };
 

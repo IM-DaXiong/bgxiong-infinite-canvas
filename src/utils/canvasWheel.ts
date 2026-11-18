@@ -12,7 +12,7 @@
  * - **机械滚轮 + Ctrl/Meta** → 轴锁定水平平移（纵向齿距映射为 dx，dy=0）
  * - **机械滚轮 + Alt** → 轴锁定纵向平移（dx=0）；Ctrl+Alt 同时按下时 Ctrl 优先水平
  * - 平移分支（INV-CANVAS-WHEEL-PAN-02）：横纵 **同号透传** `{ dx: rawDx, dy: rawDy }`，
- *   手势会话将宿主报告的手指位移转换为 scroll 符号，再经唯一 `panTo(x - dx, y - dy)`。
+ *   再统一应用 `panTo(x - dx, y - dy)`。Windows WebView2 实测双指右划上报负 `deltaX`。
  *
  * 契约：INV-CANVAS-WHEEL-PAN-01~03 · FIX-BUG-20260731（v2 同号 + 中键对齐）
  * 废止：仅取反 X / 「Win 必须 -dx」（0614/0731-v1 误判）
@@ -36,7 +36,7 @@ const MOUSE_NOTCH_TOLERANCE = 8;
 /**
  * Wheel raw 像素 → pan 增量（SSOT · INV-CANVAS-WHEEL-PAN-02）。
  * 横纵同号透传；下游唯一应用 `panTo(p.x - dx, p.y - dy)`（与中键推纸同向）。
- * 手指坐标到 scroll 坐标的转换归手势会话，coalescer 与业务宿主不再改符号。
+ * 横纵保持 DOM scroll 符号，画布位移由 coalescer 统一转换。
  */
 export function mapWheelRawToPanDelta(rawDx: number, rawDy: number): { dx: number; dy: number } {
   return { dx: rawDx, dy: rawDy };
