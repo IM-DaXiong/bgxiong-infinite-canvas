@@ -1,5 +1,7 @@
 # Release and verification
 
+手势算法及其验收合同见[画布开发规范](DEVELOPMENT.md#触摸板平移方向)。
+
 ## Frozen candidate
 
 - Package: `@bgxiong/infinite-canvas@0.1.0-rc.4`, ESM, 117982 bytes.
