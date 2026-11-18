@@ -9,6 +9,8 @@ export interface CanvasHostServices {
   markCtrlWheelZoomThisFrame?: () => void;
   markWheelPanSessionLock?: (untilMs: number) => void;
   clearWheelPanSessionLock?: () => void;
+  /** Pixel wheel events can report horizontal finger motion instead of scroll motion. */
+  reportsHorizontalWheelGestureDelta?: boolean;
   registerCanvasZoomTo100Handler?: (id: string, zoom: () => void) => () => void;
   registerCanvasZoomInHandler?: (id: string, zoom: () => void) => () => void;
   registerCanvasZoomOutHandler?: (id: string, zoom: () => void) => () => void;
@@ -40,6 +42,10 @@ export function markWheelPanSessionLock(untilMs: number): void {
 
 export function clearWheelPanSessionLock(): void {
   services.clearWheelPanSessionLock?.();
+}
+
+export function reportsHorizontalWheelGestureDelta(): boolean {
+  return services.reportsHorizontalWheelGestureDelta ?? false;
 }
 
 export function registerCanvasZoomTo100Handler(id: string, zoom: () => void): (() => void) | undefined {

@@ -11,6 +11,7 @@ import {
   clearWheelPanSessionLock,
   markCtrlWheelZoomThisFrame,
   markWheelPanSessionLock,
+  reportsHorizontalWheelGestureDelta,
 } from '../core/hostServices';
 import { shouldDeferWheelToNativeScroll } from '../utils/shouldDeferWheelToNativeScroll';
 import { createWheelPanGesture } from '../utils/wheelPanGesture';
@@ -83,6 +84,7 @@ export function createCanvasRootWheelTouchHandlers(
   };
 
   const wheelGestureSession = createCanvasWheelGestureSession({
+    reportsHorizontalWheelGestureDelta: reportsHorizontalWheelGestureDelta(),
     onDeferredApplies: (applies) => {
       for (const apply of applies) {
         applySession(apply, lastWheelAnchor.x, lastWheelAnchor.y);
