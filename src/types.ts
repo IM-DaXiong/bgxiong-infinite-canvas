@@ -2,7 +2,7 @@
  * Type definitions for the infinite canvas system, including node, viewport,
  * and position interfaces.
  */
-import type { Context } from "react";
+import type { Context, ReactNode } from "react";
 
 /** 节点尺寸调整提交 */
 export interface NodeResizeCommit {
@@ -398,6 +398,9 @@ export interface InfiniteCanvasProps<T = unknown> {
   onReset?: () => void;
   /** ZoomHud 重置按钮文案（可选） */
   resetLabel?: string;
+
+  /** Optional host controls rendered immediately after the zoom HUD reset button. */
+  zoomHudAfterReset?: ReactNode;
   /** 网格间距 */
   gridSize?: number; // 默认 24
   /** 画布背景色 / 点阵样式 */

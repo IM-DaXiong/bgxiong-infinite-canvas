@@ -31,6 +31,7 @@ export function InfiniteCanvas<T = unknown>(props: InfiniteCanvasProps<T>) {
     showNodeStatsHud = true,
     onReset: onResetOverride,
     resetLabel,
+    zoomHudAfterReset,
     zoomHudFocusCanvasId,
     keyboardZoomStepEnabled = false,
     nodes,
@@ -176,6 +177,7 @@ export function InfiniteCanvas<T = unknown>(props: InfiniteCanvasProps<T>) {
             reset(el.clientWidth / 2, el.clientHeight / 2);
           }}
           resetLabel={resetLabel}
+          afterReset={zoomHudAfterReset}
         />
       )}
     </div>

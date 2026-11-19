@@ -9,6 +9,7 @@ import {
 } from '../utils/canvasWheelGestureSession';
 import {
   clearWheelPanSessionLock,
+  getTrackpadPanDirection,
   markCtrlWheelZoomThisFrame,
   markWheelPanSessionLock,
 } from '../core/hostServices';
@@ -70,7 +71,12 @@ export function createCanvasRootWheelTouchHandlers(
 
   let lastWheelAnchor = { x: 0, y: 0 };
 
-  const applySession = (apply: CanvasWheelSessionApply, anchorX: number, anchorY: number) => {
+  const applySession = (
+    apply: CanvasWheelSessionApply,
+    anchorX: number,
+    anchorY: number,
+    trackpadDirection?: ReturnType<typeof getTrackpadPanDirection>,
+  ) => {
     if (apply.kind === "zoom") {
       wheelPanGesture.cancelInertia();
       const zoomFactor = Math.pow(1.08, -apply.zoomDeltaPx / 100);
@@ -79,7 +85,10 @@ export function createCanvasRootWheelTouchHandlers(
       return;
     }
     markWheelPanSessionLock(Date.now() + CANVAS_WHEEL_SESSION_LOCK_IDLE_MS);
-    wheelPanGesture.feedPanDelta(apply.dx, apply.dy);
+    wheelPanGesture.feedPanDelta(
+      trackpadDirection?.reverseX ? -apply.dx : apply.dx,
+      trackpadDirection?.reverseY ? -apply.dy : apply.dy,
+    );
   };
 
   const wheelGestureSession = createCanvasWheelGestureSession({
@@ -136,8 +145,13 @@ export function createCanvasRootWheelTouchHandlers(
       zoomDeltaPx: parsed.action === 'zoom' ? parsed.zoomDeltaPx : undefined,
     });
 
+    // Apply the preference after classification, before coalescing and inertia.
+    const trackpadDirection = ev.deltaMode === WheelEvent.DOM_DELTA_PIXEL &&
+      !ev.ctrlKey && !ev.metaKey && !ev.altKey && !ev.shiftKey
+      ? getTrackpadPanDirection()
+      : undefined;
     for (const apply of applies) {
-      applySession(apply, anchorX, anchorY);
+      applySession(apply, anchorX, anchorY, trackpadDirection);
     }
   };
 

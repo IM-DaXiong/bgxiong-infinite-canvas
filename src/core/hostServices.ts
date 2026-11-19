@@ -3,12 +3,18 @@ export interface HostPinchOwner {
   isDisabled: () => boolean;
 }
 
+export interface TrackpadPanDirection {
+  reverseX: boolean;
+  reverseY: boolean;
+}
+
 export interface CanvasHostServices {
   claimHostPinchOwner?: (owner: HostPinchOwner) => void;
   releaseHostPinchOwner?: (owner: HostPinchOwner) => void;
   markCtrlWheelZoomThisFrame?: () => void;
   markWheelPanSessionLock?: (untilMs: number) => void;
   clearWheelPanSessionLock?: () => void;
+  getTrackpadPanDirection?: () => TrackpadPanDirection;
   registerCanvasZoomTo100Handler?: (id: string, zoom: () => void) => () => void;
   registerCanvasZoomInHandler?: (id: string, zoom: () => void) => () => void;
   registerCanvasZoomOutHandler?: (id: string, zoom: () => void) => () => void;
@@ -40,6 +46,10 @@ export function markWheelPanSessionLock(untilMs: number): void {
 
 export function clearWheelPanSessionLock(): void {
   services.clearWheelPanSessionLock?.();
+}
+
+export function getTrackpadPanDirection(): TrackpadPanDirection | undefined {
+  return services.getTrackpadPanDirection?.();
 }
 
 export function registerCanvasZoomTo100Handler(id: string, zoom: () => void): (() => void) | undefined {

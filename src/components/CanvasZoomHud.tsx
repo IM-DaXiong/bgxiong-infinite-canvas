@@ -59,6 +59,7 @@ export interface CanvasZoomHudProps {
 
   /** 重置按钮文案；缺省为 i18n common.canvasResetLayout */
   resetLabel?: string;
+  afterReset?: React.ReactNode;
 
   /** 可选：恢复初始化（修图工作台等破坏性重置，与 reset 并列） */
   onRestoreInitial?: () => void;
@@ -110,6 +111,7 @@ export function CanvasZoomHud({
   onReset,
   scale: scaleProp,
   resetLabel,
+  afterReset,
   onRestoreInitial,
   restoreInitialLabel,
   restoreInitialDisabled = false,
@@ -346,6 +348,7 @@ export function CanvasZoomHud({
         </svg>
         {label}
       </button>
+      {afterReset}
       {onRestoreInitial ? (
         <button
           type="button"
