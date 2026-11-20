@@ -168,6 +168,70 @@ describe('bindCanvasRootListeners', () => {
     expect(document.body.style.cursor).toBe('grabbing');
   });
 
+  function rightMouse(target: EventTarget, type: string, x: number, y: number) {
+    target.dispatchEvent(new MouseEvent(type, {
+      button: 2, buttons: type === 'mouseup' ? 0 : 2, bubbles: true, cancelable: true,
+      clientX: x, clientY: y,
+    }));
+  }
+
+  it.each(['press', 'release'])('opens the existing blank menu once when contextmenu arrives on %s', (timing) => {
+    const onBlank = vi.fn();
+    runtime.onBlankContextMenuRef.current = onBlank;
+    rightMouse(el, 'mousedown', 10, 20);
+    if (timing === 'press') rightMouse(el, 'contextmenu', 10, 20);
+    rightMouse(el, 'mousemove', 11, 21);
+    expect(onBlank).not.toHaveBeenCalled();
+    rightMouse(el, 'mouseup', 11, 21);
+    rightMouse(el, 'contextmenu', 11, 21);
+    expect(onBlank).toHaveBeenCalledTimes(1);
+    expect(runtime.panTo).not.toHaveBeenCalled();
+    expect(runtime.flushNotify).not.toHaveBeenCalled();
+  });
+
+  it.each(['blank', 'node'])('pans from %s and suppresses both early and late menus', (surface) => {
+    const target = surface === 'node' ? el.appendChild(document.createElement('div')) : el;
+    if (surface === 'node') target.setAttribute('data-canvas-node', '');
+    const onMenu = vi.fn();
+    el.addEventListener('contextmenu', onMenu);
+    runtime.onHistoryGesture = vi.fn();
+    runtime.panRef.current = { x: 10, y: 20 };
+
+    rightMouse(target, 'mousedown', 40, 50);
+    rightMouse(target, 'contextmenu', 40, 50);
+    rightMouse(window, 'mousemove', 70, 30);
+    expect(runtime.panTo).toHaveBeenLastCalledWith(40, 0, 'pan', { source: 'user', kind: 'pan' });
+    rightMouse(window, 'mousemove', 40, 50);
+    rightMouse(window, 'mouseup', 40, 50);
+    rightMouse(target, 'contextmenu', 40, 50);
+
+    expect(onMenu).not.toHaveBeenCalled();
+    expect(runtime.flushNotify).toHaveBeenCalledTimes(1);
+    expect(runtime.onHistoryGesture).toHaveBeenNthCalledWith(1, { kind: 'pan', phase: 'start' });
+    expect(runtime.onHistoryGesture).toHaveBeenNthCalledWith(2, { kind: 'pan', phase: 'end' });
+    expect(runtime.panStateRef.current).toBeNull();
+    expect(document.body.style.cursor).toBe('');
+
+    rightMouse(target, 'mousedown', 40, 50);
+    rightMouse(target, 'contextmenu', 40, 50);
+    rightMouse(target, 'mouseup', 40, 50);
+    expect(onMenu).toHaveBeenCalledTimes(1);
+    expect(onMenu.mock.calls[0][0].target).toBe(target);
+  });
+
+  it('discards a pending menu on window blur', () => {
+    const onBlank = vi.fn();
+    runtime.onBlankContextMenuRef.current = onBlank;
+    rightMouse(el, 'mousedown', 10, 20);
+    rightMouse(el, 'contextmenu', 10, 20);
+    window.dispatchEvent(new Event('blur'));
+    rightMouse(el, 'mousemove', 30, 40);
+    rightMouse(el, 'mouseup', 30, 40);
+    rightMouse(el, 'contextmenu', 30, 40);
+    expect(onBlank).not.toHaveBeenCalled();
+    expect(runtime.panTo).not.toHaveBeenCalled();
+  });
+
   it('blocks drag/pan when resize is active', () => {
     runtime.isResizeBlockingDrag = vi.fn(() => true);
 

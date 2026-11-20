@@ -23,15 +23,6 @@ export function createCanvasRootMouseUpHandler(
       });
       return;
     }
-    if (ev.button === 1) {
-      getRuntime().panStateRef.current = null;
-      getRuntime().setIsMiddlePanning(false);
-      clearCanvasTileDragCursorUnlessExportFlight();
-      document.body.style.userSelect = '';
-      getRuntime().flushNotify();
-      getRuntime().onHistoryGesture?.({ kind: "pan", phase: "end" });
-    }
-
     if (ev.button === 0) {
       // 璺ㄥ垪鎷栧嚭鐢诲竷瀹夸富鏃?mouseleave 浼氳瑙?commit锛堟寜閽粛鎸変綇锛夛紱鐪熷疄鏉炬墜鐢?document 浼氳瘽 onSessionUp 澶勭悊
       if (

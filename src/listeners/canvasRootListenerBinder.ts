@@ -10,6 +10,7 @@ import {
 import { log, flushFrontendLogs } from '../core/diagnostics';
 import type { CanvasRootListenerRuntime } from './canvasRootListenerTypes';
 export type { CanvasRootListenerRuntime } from './canvasRootListenerTypes';
+import { clearCanvasTileDragCursorUnlessExportFlight } from '../interaction/setCanvasTileDragCursor';
 import { blurActiveEditableForMarquee } from './canvasMarqueeFocus';
 import { createCanvasRootMouseUpHandler } from './canvasRootListenerMouseUp';
 import { createCanvasRootWheelTouchHandlers } from './canvasRootListenerWheelTouch';
@@ -45,24 +46,121 @@ export function bindCanvasRootListeners(
   let lastMarqueeHitLogKey = "";
   let marqueeSnapshot: MarqueeDomSnapshot | null = null;
 
+  let rightPress: {
+    x: number;
+    y: number;
+    dragged: boolean;
+    pan: CanvasRootListenerRuntime['panStateRef']['current'];
+    earlyMenu?: MouseEvent;
+  } | null = null;
+  let suppressRightMenu = false;
+  let releasedMenu: MouseEvent | null = null;
+
+  function startPan(x: number, y: number) {
+    const rt = getRuntime();
+    rt.onHistoryGesture?.({ kind: "pan", phase: "start" });
+    rt.panStateRef.current = {
+      startX: x,
+      startY: y,
+      originPanX: rt.panRef.current.x,
+      originPanY: rt.panRef.current.y,
+    };
+    rt.setIsMiddlePanning(true);
+    document.body.style.cursor = 'grabbing';
+    document.body.style.userSelect = 'none';
+  }
+
+  function finishPan() {
+    const rt = getRuntime();
+    if (!rt.panStateRef.current) return;
+    rt.panStateRef.current = null;
+    rt.setIsMiddlePanning(false);
+    clearCanvasTileDragCursorUnlessExportFlight();
+    document.body.style.userSelect = '';
+    rt.flushNotify();
+    rt.onHistoryGesture?.({ kind: "pan", phase: "end" });
+  }
+
+  function canStartPan() {
+    const rt = getRuntime();
+    return !rt.disabled && !rt.isResizeBlockingDrag() && !rt.panStateRef.current
+      && !rt.dragStateRef.current && !rt.marqueeStateRef.current;
+  }
+
+  // Track the secondary button before node handlers, including menus in React.
+  const handleRightDown = (ev: MouseEvent) => {
+    suppressRightMenu = false;
+    if (ev.button !== 2 || rightPress) return;
+    const target = ev.target;
+    if (!(target instanceof Element) || !el.contains(target)) return;
+    const owner = target.closest('[data-ic-canvas-root]');
+    if (owner && owner !== el) return;
+    if (target.closest('[data-canvas-menu]')) return;
+    rightPress = { x: ev.clientX, y: ev.clientY, dragged: false, pan: null };
+  };
+
+  const interceptRightMenu = (ev: MouseEvent) => {
+    if (ev.button !== 2 || ev === releasedMenu || (!rightPress && !suppressRightMenu)) return;
+    if (rightPress && !rightPress.dragged) rightPress.earlyMenu = ev;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+  };
+
+  const cancelRightPress = () => {
+    if (!rightPress) return;
+    if (rightPress.pan === getRuntime().panStateRef.current) finishPan();
+    rightPress = null;
+    suppressRightMenu = true;
+  };
+
+  function activateRightPan(ev: MouseEvent) {
+    if (!rightPress || rightPress.dragged) return;
+    // Small pointer jitter still counts as a click.
+    if (Math.hypot(ev.clientX - rightPress.x, ev.clientY - rightPress.y) < 4) return;
+    rightPress.dragged = true;
+    if (canStartPan()) {
+      startPan(rightPress.x, rightPress.y);
+      rightPress.pan = getRuntime().panStateRef.current;
+    }
+  }
+
+  const releaseRightPress = (ev: MouseEvent) => {
+    if (ev.button !== 2 || !rightPress) return;
+    if (!rightPress.dragged) {
+      activateRightPan(ev);
+      if (rightPress.pan) handleMouseMove(ev);
+    }
+    const { dragged, earlyMenu, pan } = rightPress;
+    rightPress = null;
+    if (pan === getRuntime().panStateRef.current) finishPan();
+    suppressRightMenu = dragged || !!earlyMenu;
+    // Chromium may send contextmenu on press. Replay it on release for clicks,
+    // through the same blank/node/menu handlers and on the original target.
+    if (!dragged && earlyMenu?.target instanceof Element && el.contains(earlyMenu.target)) {
+      releasedMenu = new MouseEvent('contextmenu', {
+        button: 2, bubbles: true, cancelable: true, composed: true,
+        clientX: earlyMenu.clientX, clientY: earlyMenu.clientY,
+        screenX: earlyMenu.screenX, screenY: earlyMenu.screenY,
+        ctrlKey: earlyMenu.ctrlKey, altKey: earlyMenu.altKey,
+        shiftKey: earlyMenu.shiftKey, metaKey: earlyMenu.metaKey,
+      });
+      try {
+        earlyMenu.target.dispatchEvent(releasedMenu);
+      } finally {
+        releasedMenu = null;
+      }
+    }
+  };
+
   // ===== mousedown =====
   const handleMouseDown = (e: MouseEvent) => {
-    if (getRuntime().disabled) return;
+    if (getRuntime().disabled || rightPress) return;
 
     if (e.button === 1) {
-      if (getRuntime().isResizeBlockingDrag()) return;
+      if (!canStartPan()) return;
       e.preventDefault();
       e.stopPropagation();
-      getRuntime().onHistoryGesture?.({ kind: "pan", phase: "start" });
-      getRuntime().panStateRef.current = {
-        startX: e.clientX,
-        startY: e.clientY,
-        originPanX: getRuntime().panRef.current.x,
-        originPanY: getRuntime().panRef.current.y,
-      };
-      getRuntime().setIsMiddlePanning(true);
-      document.body.style.cursor = 'grabbing';
-      document.body.style.userSelect = 'none';
+      startPan(e.clientX, e.clientY);
       return;
     }
 
@@ -149,6 +247,7 @@ export function bindCanvasRootListeners(
 
   // ===== mousemove =====
   const handleMouseMove = (ev: MouseEvent) => {
+    activateRightPan(ev);
     const pd = getRuntime().panStateRef.current;
     if (pd) {
       getRuntime().panTo(pd.originPanX + (ev.clientX - pd.startX), pd.originPanY + (ev.clientY - pd.startY), "pan", { source: "user", kind: "pan" });
@@ -192,7 +291,11 @@ export function bindCanvasRootListeners(
     getRuntime().applyBoxSelection(hitIds);
   };
 
-  const handleMouseUp = createCanvasRootMouseUpHandler(getRuntime, el);
+  const handleLeftMouseUp = createCanvasRootMouseUpHandler(getRuntime, el);
+  const handleMouseUp = (ev: MouseEvent) => {
+    if (ev.button === 1 && !rightPress?.pan) finishPan();
+    if (ev.button === 0 && !rightPress?.pan) handleLeftMouseUp(ev);
+  };
   const wheelTouch = createCanvasRootWheelTouchHandlers(el, getRuntime);
   const {
     handleWheel,
@@ -208,6 +311,11 @@ export function bindCanvasRootListeners(
   } = wheelTouch;
 
   // ===== 注册 =====
+  window.addEventListener('mousedown', handleRightDown, true);
+  window.addEventListener('contextmenu', interceptRightMenu, true);
+  window.addEventListener('mouseup', releaseRightPress, true);
+  window.addEventListener('blur', cancelRightPress);
+  window.addEventListener('pointercancel', cancelRightPress);
   el.addEventListener('mousedown', handleMouseDown);
   window.addEventListener('mousemove', handleMouseMove);
   window.addEventListener('mouseup', handleMouseUp);
@@ -279,6 +387,11 @@ export function bindCanvasRootListeners(
     el.removeEventListener('pointerenter', handlePointerEnter);
     el.removeEventListener('pointerleave', handlePointerLeave);
     releaseHostPinchOwner(hostPinchOwner);
+    window.removeEventListener('mousedown', handleRightDown, true);
+    window.removeEventListener('contextmenu', interceptRightMenu, true);
+    window.removeEventListener('mouseup', releaseRightPress, true);
+    window.removeEventListener('blur', cancelRightPress);
+    window.removeEventListener('pointercancel', cancelRightPress);
     el.removeEventListener('mousedown', handleMouseDown);
     window.removeEventListener('mousemove', handleMouseMove);
     window.removeEventListener('mouseup', handleMouseUp);
