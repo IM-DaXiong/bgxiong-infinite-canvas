@@ -11,6 +11,7 @@ import { log, flushFrontendLogs } from '../core/diagnostics';
 import type { CanvasRootListenerRuntime } from './canvasRootListenerTypes';
 export type { CanvasRootListenerRuntime } from './canvasRootListenerTypes';
 import { clearCanvasTileDragCursorUnlessExportFlight } from '../interaction/setCanvasTileDragCursor';
+import { bindMediaNodeHold } from './bindMediaNodeHold';
 import { blurActiveEditableForMarquee } from './canvasMarqueeFocus';
 import { createCanvasRootMouseUpHandler } from './canvasRootListenerMouseUp';
 import { createCanvasRootWheelTouchHandlers } from './canvasRootListenerWheelTouch';
@@ -50,6 +51,7 @@ export function bindCanvasRootListeners(
     x: number;
     y: number;
     dragged: boolean;
+    nodePress: boolean;
     pan: CanvasRootListenerRuntime['panStateRef']['current'];
     earlyMenu?: MouseEvent;
   } | null = null;
@@ -96,7 +98,7 @@ export function bindCanvasRootListeners(
     const owner = target.closest('[data-ic-canvas-root]');
     if (owner && owner !== el) return;
     if (target.closest('[data-canvas-menu]')) return;
-    rightPress = { x: ev.clientX, y: ev.clientY, dragged: false, pan: null };
+    rightPress = { x: ev.clientX, y: ev.clientY, dragged: false, nodePress: Boolean(getRuntime().dragStateRef.current?.mediaBodyPress), pan: null };
   };
 
   const interceptRightMenu = (ev: MouseEvent) => {
@@ -115,6 +117,10 @@ export function bindCanvasRootListeners(
 
   function activateRightPan(ev: MouseEvent) {
     if (!rightPress || rightPress.dragged) return;
+    if (rightPress.nodePress) {
+      rightPress.dragged = Boolean(getRuntime().dragStateRef.current?.hasMoved);
+      return;
+    }
     // Small pointer jitter still counts as a click.
     if (Math.hypot(ev.clientX - rightPress.x, ev.clientY - rightPress.y) < 4) return;
     rightPress.dragged = true;
@@ -154,7 +160,7 @@ export function bindCanvasRootListeners(
 
   // ===== mousedown =====
   const handleMouseDown = (e: MouseEvent) => {
-    if (getRuntime().disabled || rightPress) return;
+    if (getRuntime().disabled || rightPress || getRuntime().dragStateRef.current?.mediaBodyPress) return;
 
     if (e.button === 1) {
       if (!canStartPan()) return;
@@ -310,6 +316,8 @@ export function bindCanvasRootListeners(
     dispose: disposeWheelTouch,
   } = wheelTouch;
 
+  const disposeMediaHold = bindMediaNodeHold(el, getRuntime);
+
   // ===== 注册 =====
   window.addEventListener('mousedown', handleRightDown, true);
   window.addEventListener('contextmenu', interceptRightMenu, true);
@@ -384,6 +392,7 @@ export function bindCanvasRootListeners(
   el.addEventListener('pointerleave', handlePointerLeave);
 
   return () => {
+    disposeMediaHold();
     el.removeEventListener('pointerenter', handlePointerEnter);
     el.removeEventListener('pointerleave', handlePointerLeave);
     releaseHostPinchOwner(hostPinchOwner);

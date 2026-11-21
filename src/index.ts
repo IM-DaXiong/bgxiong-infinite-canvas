@@ -50,6 +50,12 @@ export { CanvasNodeOutputPort } from "./components/canvas-connector/CanvasNodeOu
 export { computeEdgeScreenBezier } from "./domain/canvas-connector/geometry/computeEdgeScreenBezier";
 export { inputPortWorldY, clampPortIndex } from "./domain/canvas-connector/geometry/portDistribution";
 export type { CanvasConnectorProfile, PortEdgeDto as CanvasPortEdge } from "./domain/canvas-connector/types";
+export { useInfiniteCanvasDragHost } from "./hooks/useInfiniteCanvasDragHost";
+export type {
+  InfiniteCanvasDragPositionMap,
+  UseInfiniteCanvasDragHostParams,
+  UseInfiniteCanvasDragHostResult,
+} from "./hooks/useInfiniteCanvasDragHost";
 export { useCanvasLinkGesture } from "./domain/canvas-connector/hooks/useCanvasLinkGesture";
 export type {
   CanvasLinkGestureAdapter,

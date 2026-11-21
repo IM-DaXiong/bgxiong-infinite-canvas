@@ -41,6 +41,7 @@ export interface PostCommitFreeze {
 
 /** 拖拽状态（mousedown → mouseup 生命周期） */
 export interface DragState {
+  mediaBodyPress?: boolean;
   startX: number;
   startY: number;
   originPos: { x: number; y: number };

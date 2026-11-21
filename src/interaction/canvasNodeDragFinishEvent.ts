@@ -112,7 +112,7 @@ export function finishCanvasNodeDragFromEvent(deps: CanvasNodeDragFinishDeps, ev
           exportPinCommit,
         });
       }
-      dragCommitHandledRef.current = true;
+      dragCommitHandledRef.current = ev.button === 0;
       postCommitFreezeRef.current = {
         positions: finalPositions,
         contentBounds: stableBounds,
@@ -123,8 +123,8 @@ export function finishCanvasNodeDragFromEvent(deps: CanvasNodeDragFinishDeps, ev
       setDraggingId(null);
     }
   } else if (d && !d.hasMoved) {
-    dragCommitHandledRef.current = true;
-    if (!tryManualNodeDoubleClick(d.nodeId, ev.target)) {
+    dragCommitHandledRef.current = ev.button === 0;
+    if (!d.mediaBodyPress && !tryManualNodeDoubleClick(d.nodeId, ev.target)) {
       clearPendingClick("mousedown-new-click");
       const intent = clickIntentRef.current;
       if (intent) {

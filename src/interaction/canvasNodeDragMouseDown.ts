@@ -103,7 +103,9 @@ export function beginCanvasNodeDragMouseDown(
   }
   const isMulti = Object.keys(originMulti).length > 1;
 
+  const pointerSession = e.type === 'pointerdown';
   dragStateRef.current = {
+    mediaBodyPress: pointerSession,
     startX: e.clientX,
     startY: e.clientY,
     originPos: { ...pos },
@@ -153,9 +155,6 @@ export function beginCanvasNodeDragMouseDown(
   cleanupFn?.();
 
   const pointerId = (e as MouseEvent & { pointerId?: number }).pointerId;
-  if (typeof pointerId === 'number' && 'setPointerCapture' in nodeEl) {
-    try { nodeEl.setPointerCapture(pointerId); } catch { /* ignore */ }
-  }
 
   onNodeDragPrepareRef.current?.(nodeId);
 
@@ -165,18 +164,24 @@ export function beginCanvasNodeDragMouseDown(
     processNodeDragPointerMove(ev.clientX, ev.clientY);
   };
   const onSessionUp = (ev: MouseEvent) => {
-    if (ev.button !== 0) return;
+    if (ev.button !== e.button) return;
     finishNodeDragFromEvent(ev);
   };
   const onSessionPointerMove = (ev: PointerEvent) => {
-    if (ev.pointerType === 'mouse') return;
-    if (!dragStateRef.current) return;
+    if (pointerSession ? ev.pointerId !== pointerId : ev.pointerType === 'mouse') return;
+    const drag = dragStateRef.current;
+    if (!drag) return;
+    const wasMoving = drag.hasMoved;
     ev.preventDefault();
     processNodeDragPointerMove(ev.clientX, ev.clientY);
+    if (pointerSession) {
+      ev.stopPropagation();
+      if (!wasMoving && drag.hasMoved) nodeEl.setPointerCapture?.(ev.pointerId);
+    }
   };
   const onSessionPointerUp = (ev: PointerEvent) => {
-    if (ev.pointerType === 'mouse') return;
-    if (ev.button !== 0) return;
+    if (pointerSession ? ev.pointerId !== pointerId : ev.pointerType === 'mouse') return;
+    if (ev.button !== e.button) return;
     finishNodeDragFromEvent(ev as unknown as MouseEvent);
   };
 
@@ -190,7 +195,10 @@ export function beginCanvasNodeDragMouseDown(
     }
   };
 
-  document.addEventListener('mousemove', onSessionMove, true);
+  if (!pointerSession) {
+    document.addEventListener('mousemove', onSessionMove, true);
+  }
+  // Mouse chords can release the initiating button before the final pointerup.
   document.addEventListener('mouseup', onSessionUp, true);
   document.addEventListener('pointermove', onSessionPointerMove, true);
   document.addEventListener('pointerup', onSessionPointerUp, true);

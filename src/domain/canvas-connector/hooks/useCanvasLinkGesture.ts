@@ -59,6 +59,7 @@ export interface CanvasLinkGestureSession {
   clear: () => void;
   clearDrag: () => void;
   flashEdges: (edges: PortEdgeDto[]) => void;
+  reserveInputPort: (nodeId: string, portIndex: number) => void;
 }
 
 /** The host owns graph mutations and decides what a resolved pointer intent means. */
@@ -75,7 +76,6 @@ export interface CanvasLinkGestureAdapter {
     world: { x: number; y: number };
   }) => void;
   resolveBodyPortLayout: (nodeId: string) => PublishedNodeBodyPorts | null;
-  onInputPortsAtCapacity: (info: { nodeId: string; maxPorts: number }) => void;
 }
 
 /** hook 选项 */
@@ -170,8 +170,6 @@ export function useCanvasLinkGesture({
   onConnectEndBlankRef.current = adapter.onConnectEndBlank;
   const resolveBodyPortLayoutRef = useRef(adapter.resolveBodyPortLayout);
   resolveBodyPortLayoutRef.current = adapter.resolveBodyPortLayout;
-  const onInputPortsAtCapacityRef = useRef(adapter.onInputPortsAtCapacity);
-  onInputPortsAtCapacityRef.current = adapter.onInputPortsAtCapacity;
   const canvasKindRef = useRef(canvasKind);
   canvasKindRef.current = canvasKind;
 
@@ -183,6 +181,7 @@ export function useCanvasLinkGesture({
     },
     clearDrag: () => setLinkDrag(null),
     flashEdges: (duplicates) => portVisualStore.flashEdges(duplicates),
+    reserveInputPort: (nodeId, portIndex) => reservationsRef.current.add(nodeId, portIndex),
   }), [portVisualStore]);
 
   const disconnect = useCallback((id: string) => adapter.onDisconnect(id, session()), [adapter, session]);
@@ -206,9 +205,9 @@ export function useCanvasLinkGesture({
   const connectToInputPort = useCallback(
     (fromNodeId: string, toNodeId: string, portIndex: number, detachedEdgeId?: string) => {
       const detached = detachedEdgeId && edgesRef.current.some((edge) => edge.id === detachedEdgeId);
-      if (detached) {
-        if (isDisconnectBlocked(fromNodeId) || isDisconnectBlocked(toNodeId)) return;
-      } else if (isConnectBlocked(fromNodeId) || isConnectBlocked(toNodeId)) {
+      const isBlocked = detached ? isDisconnectBlocked : isConnectBlocked;
+      if (fromNodeId === toNodeId || isBlocked(fromNodeId) || isBlocked(toNodeId)) {
+        session().clear();
         return;
       }
       adapter.onConnect({ fromNodeId, toNodeId, portIndex, detachedEdgeId }, session());
@@ -383,10 +382,11 @@ export function useCanvasLinkGesture({
         return;
       }
       const exactPort = resolvePortTargetFromPointer(ev.clientX, ev.clientY);
+      const bodyNodeId = exactPort ? null : canvasNodeIdAtPoint(ev.clientX, ev.clientY);
       let hit: { nodeId: string; portIndex: number } | null = exactPort;
       let atCapacity: { nodeId: string; maxPorts: number } | null = null;
       if (!hit) {
-        const nodeId = canvasNodeIdAtPoint(ev.clientX, ev.clientY);
+        const nodeId = bodyNodeId;
         if (nodeId) {
           const published = resolveBodyPortLayoutRef.current(nodeId);
           const occupied = [
@@ -410,8 +410,7 @@ export function useCanvasLinkGesture({
         dragArmed: active.dragArmed ?? false,
       });
 
-      // detach 取消逻辑
-      if (active.detachedEdgeId && !hit) hit = null;
+      const rejectedBody = bodyNodeId !== null && hit === null;
       if (hit && active.detachedEdgeId && active.detachCancelArmed &&
           hit.nodeId === active.detachedToNodeId && hit.portIndex === active.detachedToPortIndex) {
         hit = null;
@@ -437,14 +436,16 @@ export function useCanvasLinkGesture({
           nodeId: atCapacity.nodeId,
           maxPorts: atCapacity.maxPorts,
         });
-        onInputPortsAtCapacityRef.current(atCapacity);
         setConnectFromNodeId(null);
         return;
       }
 
       if (hit) {
-        if (!duplicateResolverRef.current?.(fromNodeId, hit.nodeId, active.detachedEdgeId).length) reservationsRef.current.add(hit.nodeId, hit.portIndex);
         connectToInputPortRef.current(fromNodeId, hit.nodeId, hit.portIndex, active.detachedEdgeId);
+        return;
+      }
+      if (rejectedBody) {
+        setConnectFromNodeId(null);
         return;
       }
       if (wasDetach && active.detachedEdgeId) {
