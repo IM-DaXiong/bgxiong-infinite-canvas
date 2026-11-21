@@ -41,6 +41,7 @@ export { default as CanvasNodeShell } from "./components/canvas/CanvasNodeShell"
 export { default as CanvasNodeEditableTitle } from "./components/canvas/CanvasNodeEditableTitle";
 export type { CanvasNodeEditableTitleProps } from "./components/canvas/CanvasNodeEditableTitle";
 export { MediaNodeTileShell } from "./components/media-canvas/MediaNodeTileShell";
+export { CanvasNodeEmptyIcon } from "./components/media-canvas/CanvasNodeEmptyIcon";
 export { CanvasBezierEdge } from "./components/canvas-connector/CanvasBezierEdge";
 export type { CanvasBezierEdgeProps } from "./components/canvas-connector/CanvasBezierEdge";
 export { CanvasLinkDragPreview } from "./components/canvas-connector/CanvasLinkDragPreview";
