@@ -42,6 +42,7 @@ export type CanvasNodeShellProps = {
   kind: CanvasNodeKind;
   /** Localized short label for the kind chip (accessibility + skim) */
   kindLabel: string;
+  hideKindChip?: boolean;
   title: ReactNode;
   /** Right side of header row (e.g. binding state) */
   trailing?: ReactNode;
@@ -77,6 +78,7 @@ export type CanvasNodeShellProps = {
 export default function CanvasNodeShell({
   kind,
   kindLabel,
+  hideKindChip = false,
   title,
   trailing,
   metaStrip,
@@ -169,7 +171,7 @@ export default function CanvasNodeShell({
             background: st.headerBg,
           }}
         >
-          <span
+          {!hideKindChip && <span
             title={kindLabel}
             style={{
               flexShrink: 0,
@@ -188,7 +190,7 @@ export default function CanvasNodeShell({
           >
             <CanvasNodeKindIcon kind={kind} size={11} color={st.chipColor} />
             <span style={{ maxWidth: 52, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{kindLabel}</span>
-          </span>
+          </span>}
           <div
             style={{
               flex: 1,

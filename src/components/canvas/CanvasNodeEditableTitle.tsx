@@ -229,6 +229,7 @@ export default function CanvasNodeEditableTitle({
         style={{
           display: "block",
           width: "100%",
+          minHeight: "1lh",
           overflow: "hidden",
           textOverflow: "ellipsis",
           whiteSpace: "nowrap",

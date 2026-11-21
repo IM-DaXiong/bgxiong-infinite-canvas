@@ -10,6 +10,7 @@ export interface MediaNodeTileShellProps {
   nodeId: string;
   kind: ComponentProps<typeof CanvasNodeShell>["kind"];
   kindLabel: string;
+  hideKindChip?: boolean;
   title: ComponentProps<typeof CanvasNodeShell>["title"];
   isSelected: boolean;
   scale: number;
@@ -22,7 +23,7 @@ export interface MediaNodeTileShellProps {
 }
 
 /** Shared node chrome; workspace actions and identity are supplied by its host. */
-export function MediaNodeTileShell({ nodeId, kind, kindLabel, title, isSelected, scale, actions, resetSize, trailing, footer, promptSnippet, children }: MediaNodeTileShellProps) {
+export function MediaNodeTileShell({ nodeId, kind, kindLabel, hideKindChip, title, isSelected, scale, actions, resetSize, trailing, footer, promptSnippet, children }: MediaNodeTileShellProps) {
   const { hovered, tileRootHandlers } = useCanvasNodeTileHover();
   const tileHovered = hovered || isSelected;
   return (
@@ -32,7 +33,7 @@ export function MediaNodeTileShell({ nodeId, kind, kindLabel, title, isSelected,
       ) : actions.length === 1 ? (
         <CanvasNodeFloatingAction kind={actions[0].kind} tileHovered={tileHovered} enabled={actions[0].enabled} label={actions[0].label} scale={scale} onClick={actions[0].onClick} />
       ) : null}
-      <CanvasNodeShell kind={kind} kindLabel={kindLabel} title={title} trailing={trailing} resetSize={resetSize} footer={footer ?? (promptSnippet?.trim() ? <span style={{ fontSize: typographyRefs.textXs, color: "var(--text2)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", display: "block", maxWidth: "100%" }}>{promptSnippet.trim().slice(0, 80)}</span> : undefined)} isSelected={isSelected} isHovered={hovered} density="compact">
+      <CanvasNodeShell kind={kind} kindLabel={kindLabel} hideKindChip={hideKindChip} title={title} trailing={trailing} resetSize={resetSize} footer={footer ?? (promptSnippet?.trim() ? <span style={{ fontSize: typographyRefs.textXs, color: "var(--text2)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", display: "block", maxWidth: "100%" }}>{promptSnippet.trim().slice(0, 80)}</span> : undefined)} isSelected={isSelected} isHovered={hovered} density="compact">
         {children}
       </CanvasNodeShell>
     </CanvasNodeTileRoot>
