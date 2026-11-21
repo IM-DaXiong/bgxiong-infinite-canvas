@@ -175,7 +175,7 @@ export default function CanvasNodeShell({
             title={kindLabel}
             role="img"
             aria-label={kindLabel}
-            style={{
+            style={kindIconOnly ? { flexShrink: 0 } : {
               flexShrink: 0,
               display: "inline-flex",
               alignItems: "center",
@@ -190,7 +190,7 @@ export default function CanvasNodeShell({
               color: st.chipColor,
             }}
           >
-            <CanvasNodeKindIcon kind={kind} size={kindIconOnly ? 14 : 11} color={st.chipColor} />
+            <CanvasNodeKindIcon kind={kind} size={kindIconOnly ? 24 : 11} color={st.chipColor} />
             {!kindIconOnly && <span style={{ maxWidth: 52, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{kindLabel}</span>}
           </span>
           <div
