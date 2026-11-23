@@ -97,7 +97,7 @@ export function bindCanvasRootListeners(
     if (!(target instanceof Element) || !el.contains(target)) return;
     const owner = target.closest('[data-ic-canvas-root]');
     if (owner && owner !== el) return;
-    if (target.closest('[data-canvas-menu]')) return;
+    if (target.closest('[data-canvas-menu],[data-canvas-no-right-pan]')) return;
     rightPress = { x: ev.clientX, y: ev.clientY, dragged: false, nodePress: Boolean(getRuntime().dragStateRef.current?.mediaBodyPress), pan: null };
   };
 

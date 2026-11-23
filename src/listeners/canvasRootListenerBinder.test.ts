@@ -175,6 +175,30 @@ describe('bindCanvasRootListeners', () => {
     }));
   }
 
+  it('leaves right presses on a text selection surface to its context menu', () => {
+    el.setAttribute('data-ic-canvas-root', '');
+    const node = el.appendChild(document.createElement('div'));
+    node.setAttribute('data-canvas-node', '');
+    node.setAttribute('data-canvas-media-tile', '');
+    node.setAttribute('data-node-id', 'text');
+    const body = node.appendChild(document.createElement('div'));
+    body.setAttribute('data-canvas-ui', '');
+    body.setAttribute('data-canvas-no-right-pan', '');
+    const text = body.appendChild(document.createElement('span'));
+    const menu = vi.fn();
+    body.addEventListener('contextmenu', menu);
+
+    text.dispatchEvent(new PointerEvent('pointerdown', { button: 2, pointerType: 'mouse', bubbles: true }));
+    rightMouse(text, 'mousedown', 10, 20);
+    rightMouse(text, 'mousemove', 80, 90);
+    rightMouse(text, 'mouseup', 80, 90);
+    rightMouse(text, 'contextmenu', 80, 90);
+
+    expect(runtime.handleNodeMouseDown).not.toHaveBeenCalled();
+    expect(runtime.panTo).not.toHaveBeenCalled();
+    expect(menu).toHaveBeenCalledOnce();
+  });
+
   it.each(['press', 'release'])('opens the existing blank menu once when contextmenu arrives on %s', (timing) => {
     const onBlank = vi.fn();
     runtime.onBlankContextMenuRef.current = onBlank;
