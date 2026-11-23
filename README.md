@@ -1,5 +1,3 @@
-> 团队构建/发布/开发测试成品归集规范（2026-11-23）：见 [RELEASE_OUTPUTS.md](RELEASE_OUTPUTS.md)。唯一交付根为 `L:/00Dev/bgxiong-00-release`；这是团队开发交付约束，不改变外部用户安装/运行布局。
-
 # Infinite Canvas
 
 A React library for a zoomable canvas with nodes, selection, resizing, ports,
