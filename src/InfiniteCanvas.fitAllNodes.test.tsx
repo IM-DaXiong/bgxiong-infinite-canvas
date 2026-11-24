@@ -74,7 +74,7 @@ describe("InfiniteCanvas fit all nodes", () => {
       { source: "user", kind: "command", phase: "commit" });
   });
 
-  it("centers the hovered world point when Shift+Z returns from the overview to 100%", () => {
+  it("centers the exact pointer location from the rendered geometry when the canvas shifts under the mouse", () => {
     const change = vi.fn();
     const { container } = render(<InfiniteCanvas nodes={nodes} zoomHudFocusCanvasId="canvas"
       viewportScopeKey="project" onViewportChange={change} renderNode={() => null} />);
@@ -84,9 +84,22 @@ describe("InfiniteCanvas fit all nodes", () => {
     });
     const overview: CanvasViewport = change.mock.lastCall![0];
     const origin = { x: nodes[0]!.x - CONTENT_BOUNDS_PADDING, y: nodes[2]!.y - CONTENT_BOUNDS_PADDING };
-    const hovered = { x: 80_250, y: 250 };
+    const hovered = { x: 80_360, y: 232 };
+    const host = container.querySelector("[data-ic-canvas-root]")!;
+    const world = container.querySelector<HTMLElement>("[data-ic-world-layer]")!;
+    const bounds = vi.spyOn(host, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 800, 600));
+    const shiftedHost = new DOMRect(40, 60, 800, 600);
     const mouse = worldToScreen(hovered.x, hovered.y, overview, origin);
-    fireEvent.pointerMove(container.querySelector("[data-ic-canvas-root]")!, { clientX: mouse.x, clientY: mouse.y });
+    world.addEventListener("pointermove", (event) => event.stopPropagation());
+    fireEvent.pointerMove(world, { clientX: shiftedHost.left + mouse.x, clientY: shiftedHost.top + mouse.y });
+    bounds.mockReturnValue(shiftedHost);
+    const worldTopLeft = worldToScreen(origin.x, origin.y, overview, origin);
+    vi.spyOn(world, "getBoundingClientRect").mockReturnValue(new DOMRect(
+      shiftedHost.left + worldTopLeft.x,
+      shiftedHost.top + worldTopLeft.y,
+      Number.parseFloat(world.style.width) * overview.scale,
+      Number.parseFloat(world.style.height) * overview.scale,
+    ));
 
     change.mockClear();
     act(() => {

@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, type RefObject } from "react";
 import type { CanvasNode, CanvasViewport, CanvasViewportChangeMeta } from "../types";
-import { viewportToCenterWorldPoint, viewportToFitNodes, worldToScreen } from "../utils/canvasMath";
+import { viewportToCenterWorldPoint, viewportToFitNodes } from "../utils/canvasMath";
 import {
   animateViewportTo,
   animateViewportZoomToScale,
@@ -11,8 +11,29 @@ import {
 import type { CanvasViewportStore } from "./canvasViewportStore";
 import type { ContentBounds } from "./types";
 
+type CanvasClientPoint = { clientX: number; clientY: number };
+
+function readPointOnRenderedWorld(host: HTMLElement, layer: HTMLElement, point: CanvasClientPoint) {
+  const { clientX, clientY } = point;
+  const hostRect = host.getBoundingClientRect();
+  if (clientX < hostRect.left || clientX >= hostRect.right || clientY < hostRect.top || clientY >= hostRect.bottom) return null;
+
+  // Read the same transform the user is pointing at, including host movement and CSS scaling.
+  const worldRect = layer.getBoundingClientRect();
+  if (worldRect.width <= 0 || worldRect.height <= 0) return null;
+  const style = getComputedStyle(layer);
+  const layoutWidth = Number.parseFloat(style.width);
+  const layoutHeight = Number.parseFloat(style.height);
+  if (!(layoutWidth > 0 && layoutHeight > 0)) return null;
+  return {
+    x: Number.parseFloat(layer.style.left) + (clientX - worldRect.left) * layoutWidth / worldRect.width,
+    y: Number.parseFloat(layer.style.top) + (clientY - worldRect.top) * layoutHeight / worldRect.height,
+  };
+}
+
 export function useCanvasViewportCommands(args: {
   rootRef: RefObject<HTMLDivElement | null>;
+  worldLayerRef: RefObject<HTMLDivElement | null>;
   renderContentBoundsRef: RefObject<ContentBounds>;
   viewportStore: CanvasViewportStore;
   nodes: CanvasNode[];
@@ -20,7 +41,7 @@ export function useCanvasViewportCommands(args: {
   minScale: number;
   maxScale: number;
 }) {
-  const { rootRef, renderContentBoundsRef, viewportStore, scopeKey, minScale, maxScale } = args;
+  const { rootRef, worldLayerRef, renderContentBoundsRef, viewportStore, scopeKey, minScale, maxScale } = args;
   const nodesRef = useRef(args.nodes);
   nodesRef.current = args.nodes;
 
@@ -50,7 +71,7 @@ export function useCanvasViewportCommands(args: {
 
   useLayoutEffect(() => () => discardViewportAnimation(applyAnimatedViewport), [applyAnimatedViewport, scopeKey]);
 
-  const zoomTo100 = useCallback((point?: { x: number; y: number }) => {
+  const zoomTo100 = useCallback((point?: CanvasClientPoint) => {
     const { minX, minY } = renderContentBoundsRef.current;
     const worldOrigin = { x: minX, y: minY };
     const animation = {
@@ -58,15 +79,14 @@ export function useCanvasViewportCommands(args: {
       getViewport: viewportStore.getSnapshot,
       applyViewport: applyAnimatedViewport,
     };
+    const hostElement = rootRef.current;
     const host = getHostSize();
-    if (!host || host.width <= 0 || host.height <= 0) return;
-    if (point && point.x >= 0 && point.x < host.width && point.y >= 0 && point.y < host.height) {
-      const start = viewportStore.getSnapshot();
-      const screenOrigin = worldToScreen(0, 0, start, worldOrigin);
-      const worldX = (point.x - screenOrigin.x) / start.scale;
-      const worldY = (point.y - screenOrigin.y) / start.scale;
+    if (!hostElement || !host || host.width <= 0 || host.height <= 0) return;
+    const layer = worldLayerRef.current;
+    const world = point && layer && readPointOnRenderedWorld(hostElement, layer, point);
+    if (world) {
       const targetScale = Math.min(maxScale, Math.max(minScale, 1));
-      animateViewportTo(animation, viewportToCenterWorldPoint(host.width, host.height, worldX, worldY, targetScale, worldOrigin));
+      animateViewportTo(animation, viewportToCenterWorldPoint(host.width, host.height, world.x, world.y, targetScale, worldOrigin));
       return;
     }
     animateViewportZoomToScale({
@@ -76,7 +96,7 @@ export function useCanvasViewportCommands(args: {
       maxScale,
       worldOrigin,
     });
-  }, [applyAnimatedViewport, getHostSize, maxScale, minScale, renderContentBoundsRef, viewportStore]);
+  }, [applyAnimatedViewport, getHostSize, maxScale, minScale, renderContentBoundsRef, rootRef, viewportStore, worldLayerRef]);
 
   const fitAllNodes = useCallback(() => {
     const host = getHostSize();

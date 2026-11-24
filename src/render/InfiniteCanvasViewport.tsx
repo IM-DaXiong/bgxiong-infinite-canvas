@@ -4,7 +4,7 @@
  * 职责：grid · 世界层 transform · 边层 · 节点层 · 框选 overlay
  */
 
-import type { Context, CSSProperties, ReactNode } from 'react';
+import type { Context, CSSProperties, ReactNode, RefObject } from 'react';
 import type {
   CanvasNode,
   CanvasEdge,
@@ -34,6 +34,7 @@ interface MarqueeRect {
 
 export interface InfiniteCanvasViewportProps<T> {
   viewport: CanvasViewport;
+  worldLayerRef: RefObject<HTMLDivElement | null>;
   worldLayerScaleContext?: Context<number>;
   renderContentBounds: ContentBounds;
   hostWidth: number;
@@ -84,6 +85,7 @@ export interface InfiniteCanvasViewportProps<T> {
 
 export function InfiniteCanvasViewport<T>({
   viewport,
+  worldLayerRef,
   worldLayerScaleContext: HostScaleContext,
   renderContentBounds,
   hostWidth,
@@ -215,6 +217,8 @@ export function InfiniteCanvasViewport<T>({
       )}
 
       <div
+        ref={worldLayerRef}
+        data-ic-world-layer
         style={{
           position: 'absolute',
           transformOrigin: '0 0',

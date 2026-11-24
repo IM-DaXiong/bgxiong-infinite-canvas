@@ -57,7 +57,7 @@ export function InfiniteCanvas<T = unknown>(props: InfiniteCanvasProps<T>) {
     viewportProps,
   } = useInfiniteCanvasCompose(props);
 
-  const pointerHostRef = useRef<{ x: number; y: number } | null>(null);
+  const pointerClientRef = useRef<{ clientX: number; clientY: number } | null>(null);
   const zoomAtRef = useRef(zoomAt);
   zoomAtRef.current = zoomAt;
   const zoomTo100Ref = useRef(zoomTo100);
@@ -76,7 +76,7 @@ export function InfiniteCanvas<T = unknown>(props: InfiniteCanvasProps<T>) {
     if (!zoomHudFocusCanvasId) return;
     const unregisterFit = registerCanvasFitAllNodesHandler(zoomHudFocusCanvasId, () => fitAllNodesRef.current());
     const unregisterZoomTo100 = showZoomControls
-      ? registerCanvasZoomTo100Handler(zoomHudFocusCanvasId, () => zoomTo100Ref.current(pointerHostRef.current ?? undefined))
+      ? registerCanvasZoomTo100Handler(zoomHudFocusCanvasId, () => zoomTo100Ref.current(pointerClientRef.current ?? undefined))
       : undefined;
     return () => {
       unregisterFit?.();
@@ -87,20 +87,18 @@ export function InfiniteCanvas<T = unknown>(props: InfiniteCanvasProps<T>) {
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
-    const onMove = (ev: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      pointerHostRef.current = {
-        x: ev.clientX - r.left - el.clientLeft,
-        y: ev.clientY - r.top - el.clientTop,
-      };
+    const recordPointer = (ev: PointerEvent) => {
+      pointerClientRef.current = { clientX: ev.clientX, clientY: ev.clientY };
     };
     const onLeave = () => {
-      pointerHostRef.current = null;
+      pointerClientRef.current = null;
     };
-    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerenter', recordPointer);
+    el.addEventListener('pointermove', recordPointer, true);
     el.addEventListener('pointerleave', onLeave);
     return () => {
-      el.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointerenter', recordPointer);
+      el.removeEventListener('pointermove', recordPointer, true);
       el.removeEventListener('pointerleave', onLeave);
     };
   }, [rootRef]);
@@ -111,10 +109,15 @@ export function InfiniteCanvas<T = unknown>(props: InfiniteCanvasProps<T>) {
       if (disabledRef.current || isResizeBlockingDragRef.current()) return;
       const el = rootRef.current;
       if (!el) return;
+      const point = pointerClientRef.current;
+      const rect = el.getBoundingClientRect();
       const { anchorX, anchorY } = resolveKeyboardZoomAnchor({
         hostWidth: el.clientWidth,
         hostHeight: el.clientHeight,
-        pointerHost: pointerHostRef.current,
+        pointerHost: point && {
+          x: point.clientX - rect.left - el.clientLeft,
+          y: point.clientY - rect.top - el.clientTop,
+        },
       });
       const origin = renderContentBoundsRef.current;
       zoomAtRef.current(

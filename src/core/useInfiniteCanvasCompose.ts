@@ -446,8 +446,10 @@ export function useInfiniteCanvasCompose<T>(props: InfiniteCanvasProps<T>) {
     participantCount: dragParticipantIds.size,
   });
 
+  const worldLayerRef = useRef<HTMLDivElement>(null);
   const { applyViewportImperative, zoomTo100, fitAllNodes } = useCanvasViewportCommands({
     rootRef,
+    worldLayerRef,
     renderContentBoundsRef,
     viewportStore,
     nodes: nodesForSpatial,
@@ -622,6 +624,7 @@ export function useInfiniteCanvasCompose<T>(props: InfiniteCanvasProps<T>) {
 
   const viewportProps: InfiniteCanvasViewportProps<T> = {
     viewport,
+    worldLayerRef,
     worldLayerScaleContext: props.worldLayerScaleContext,
     renderContentBounds,
     hostWidth: hostSize.width,
