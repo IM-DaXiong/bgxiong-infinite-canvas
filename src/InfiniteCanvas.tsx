@@ -15,6 +15,7 @@ import {
   registerCanvasFitAllNodesHandler,
   registerCanvasZoomInHandler,
   registerCanvasZoomOutHandler,
+  registerCanvasZoomTo100Handler,
 } from './core/hostServices';
 import {
   keyboardZoomStepFactor,
@@ -59,6 +60,8 @@ export function InfiniteCanvas<T = unknown>(props: InfiniteCanvasProps<T>) {
   const pointerHostRef = useRef<{ x: number; y: number } | null>(null);
   const zoomAtRef = useRef(zoomAt);
   zoomAtRef.current = zoomAt;
+  const zoomTo100Ref = useRef(zoomTo100);
+  zoomTo100Ref.current = zoomTo100;
   const isResizeBlockingDragRef = useRef(isResizeBlockingDrag);
   isResizeBlockingDragRef.current = isResizeBlockingDrag;
   const disabledRef = useRef(disabled);
@@ -71,8 +74,15 @@ export function InfiniteCanvas<T = unknown>(props: InfiniteCanvasProps<T>) {
 
   useEffect(() => {
     if (!zoomHudFocusCanvasId) return;
-    return registerCanvasFitAllNodesHandler(zoomHudFocusCanvasId, () => fitAllNodesRef.current());
-  }, [zoomHudFocusCanvasId]);
+    const unregisterFit = registerCanvasFitAllNodesHandler(zoomHudFocusCanvasId, () => fitAllNodesRef.current());
+    const unregisterZoomTo100 = showZoomControls
+      ? registerCanvasZoomTo100Handler(zoomHudFocusCanvasId, () => zoomTo100Ref.current(pointerHostRef.current ?? undefined))
+      : undefined;
+    return () => {
+      unregisterFit?.();
+      unregisterZoomTo100?.();
+    };
+  }, [showZoomControls, zoomHudFocusCanvasId]);
 
   useEffect(() => {
     const el = rootRef.current;
@@ -178,7 +188,6 @@ export function InfiniteCanvas<T = unknown>(props: InfiniteCanvasProps<T>) {
             zoomAt(el.clientWidth / 2, el.clientHeight / 2, 1 / CANVAS_ZOOM_STEP_FACTOR, { x: origin.minX, y: origin.minY }, { source: "user", kind: "command" });
           }}
           onZoomTo100={zoomTo100}
-          focusCanvasId={zoomHudFocusCanvasId}
           onReset={() => {
             if (onResetOverride) {
               onResetOverride();

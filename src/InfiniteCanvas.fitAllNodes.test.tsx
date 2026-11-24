@@ -1,4 +1,4 @@
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { InfiniteCanvas } from "./InfiniteCanvas";
 import { CONTENT_BOUNDS_PADDING } from "./constants";
@@ -72,6 +72,33 @@ describe("InfiniteCanvas fit all nodes", () => {
     });
     expect(change).toHaveBeenLastCalledWith(expect.objectContaining({ scale: 1 }),
       { source: "user", kind: "command", phase: "commit" });
+  });
+
+  it("centers the hovered world point when Shift+Z returns from the overview to 100%", () => {
+    const change = vi.fn();
+    const { container } = render(<InfiniteCanvas nodes={nodes} zoomHudFocusCanvasId="canvas"
+      viewportScopeKey="project" onViewportChange={change} renderNode={() => null} />);
+    act(() => {
+      fit();
+      vi.advanceTimersByTime(320);
+    });
+    const overview: CanvasViewport = change.mock.lastCall![0];
+    const origin = { x: nodes[0]!.x - CONTENT_BOUNDS_PADDING, y: nodes[2]!.y - CONTENT_BOUNDS_PADDING };
+    const hovered = { x: 80_250, y: 250 };
+    const mouse = worldToScreen(hovered.x, hovered.y, overview, origin);
+    fireEvent.pointerMove(container.querySelector("[data-ic-canvas-root]")!, { clientX: mouse.x, clientY: mouse.y });
+
+    change.mockClear();
+    act(() => {
+      zoomTo100();
+      vi.advanceTimersByTime(320);
+    });
+    expect(change).toHaveBeenCalledOnce();
+    const view: CanvasViewport = change.mock.calls[0]![0];
+    expect(view.scale).toBe(1);
+    const centered = worldToScreen(hovered.x, hovered.y, view, origin);
+    expect(centered.x).toBeCloseTo(400);
+    expect(centered.y).toBeCloseTo(300);
   });
 
   it("ignores an empty canvas and discards the animation when the viewport scope changes", () => {
