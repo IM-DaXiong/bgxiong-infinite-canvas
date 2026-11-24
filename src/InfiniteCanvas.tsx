@@ -12,6 +12,7 @@ import { CanvasTileResizeSizeTip } from './components/CanvasTileResizeSizeTip';
 import { useInfiniteCanvasCompose } from './core/useInfiniteCanvasCompose';
 import { InfiniteCanvasViewport } from './render/InfiniteCanvasViewport';
 import {
+  registerCanvasFitAllNodesHandler,
   registerCanvasZoomInHandler,
   registerCanvasZoomOutHandler,
 } from './core/hostServices';
@@ -45,6 +46,7 @@ export function InfiniteCanvas<T = unknown>(props: InfiniteCanvasProps<T>) {
     renderContentBoundsRef,
     zoomAt,
     zoomTo100,
+    fitAllNodes,
     reset,
     resizeDimensions,
     isMiddlePanning,
@@ -61,6 +63,16 @@ export function InfiniteCanvas<T = unknown>(props: InfiniteCanvasProps<T>) {
   isResizeBlockingDragRef.current = isResizeBlockingDrag;
   const disabledRef = useRef(disabled);
   disabledRef.current = disabled;
+  const fitAllNodesRef = useRef<() => void>(() => {});
+  fitAllNodesRef.current = () => {
+    if (disabled || isMiddlePanning || viewportProps.isNodeDragActive || isMarqueeActive || isResizeBlockingDrag()) return;
+    fitAllNodes();
+  };
+
+  useEffect(() => {
+    if (!zoomHudFocusCanvasId) return;
+    return registerCanvasFitAllNodesHandler(zoomHudFocusCanvasId, () => fitAllNodesRef.current());
+  }, [zoomHudFocusCanvasId]);
 
   useEffect(() => {
     const el = rootRef.current;

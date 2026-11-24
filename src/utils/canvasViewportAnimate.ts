@@ -82,7 +82,7 @@ function easeOutCubic(t: number): number {
   return 1 - (1 - t) ** 3;
 }
 
-export function cancelActiveViewportZoomAnimation(reason: string): void {
+function finishViewportAnimation(phase?: ViewportZoomAnimatePhase): void {
   if (rafId == null && liveCount <= 0) return;
   if (rafId != null) {
     cancelAnimationFrame(rafId);
@@ -94,10 +94,17 @@ export function cancelActiveViewportZoomAnimation(reason: string): void {
   currentVp = null;
   liveCount = 0;
   setPersistHold(false);
-  if (apply && vp) {
-    apply(vp, "cancel");
+  if (apply && vp && phase) {
+    apply(vp, phase);
   }
-  void reason;
+}
+
+export function cancelActiveViewportZoomAnimation(_reason: string): void {
+  finishViewportAnimation("cancel");
+}
+
+export function discardViewportAnimation(apply: AnimateViewportZoomToScaleArgs["applyViewport"]): void {
+  if (applyRef === apply) finishViewportAnimation();
 }
 
 export function cancelCanvasViewportZoomAnimation(reason: string): void {
@@ -118,8 +125,42 @@ export function animateViewportZoomToScale(
   if (Math.abs(start.scale - clampedTarget) < CANVAS_ZOOM_SCALE_EPSILON)
     return false;
 
-  const duration = args.durationMs ?? CANVAS_ZOOM_TO_SCALE_DURATION_MS;
   const origin = args.worldOrigin ?? { x: 0, y: 0 };
+  startViewportAnimation(args, start, (current, eased, hostNow) => {
+    const nextScale = start.scale + (clampedTarget - start.scale) * eased;
+    return zoomViewportAtHostCenter(
+      hostNow.width,
+      hostNow.height,
+      nextScale / current.scale,
+      current,
+      Math.min(current.scale, args.minScale),
+      args.maxScale,
+      origin,
+    );
+  });
+  return true;
+}
+
+type AnimateViewportArgs = Pick<AnimateViewportZoomToScaleArgs,
+  "getHostSize" | "getViewport" | "applyViewport" | "durationMs">;
+
+export function animateViewportTo(args: AnimateViewportArgs, target: CanvasViewport): void {
+  cancelActiveViewportZoomAnimation("replace");
+  const start = args.getViewport();
+  if (start.panX === target.panX && start.panY === target.panY && start.scale === target.scale) return;
+  startViewportAnimation(args, start, (_current, eased) => eased === 1 ? target : ({
+    panX: start.panX + (target.panX - start.panX) * eased,
+    panY: start.panY + (target.panY - start.panY) * eased,
+    scale: start.scale + (target.scale - start.scale) * eased,
+  }));
+}
+
+function startViewportAnimation(
+  args: AnimateViewportArgs,
+  start: CanvasViewport,
+  interpolate: (current: CanvasViewport, eased: number, host: { width: number; height: number }) => CanvasViewport,
+): void {
+  const duration = args.durationMs ?? CANVAS_ZOOM_TO_SCALE_DURATION_MS;
   const startedAt = performance.now();
   currentVp = start;
   applyRef = args.applyViewport;
@@ -133,28 +174,10 @@ export function animateViewportZoomToScale(
       return;
     }
     const t = duration <= 0 ? 1 : Math.min(1, (now - startedAt) / duration);
-    const eased = easeOutCubic(t);
-    const current = currentVp ?? start;
-    const nextScale = start.scale + (clampedTarget - start.scale) * eased;
-    const denom = current.scale > 1e-9 ? current.scale : 1e-9;
-    const factor = nextScale / denom;
-    const next = zoomViewportAtHostCenter(
-      hostNow.width,
-      hostNow.height,
-      factor,
-      current,
-      args.minScale,
-      args.maxScale,
-      origin,
-    );
+    const next = interpolate(currentVp ?? start, easeOutCubic(t), hostNow);
     currentVp = next;
     if (t >= 1) {
-      rafId = null;
-      applyRef = null;
-      currentVp = null;
-      liveCount = 0;
-      setPersistHold(false);
-      args.applyViewport(next, "end");
+      finishViewportAnimation("end");
       return;
     }
     args.applyViewport(next, "frame");
@@ -162,7 +185,6 @@ export function animateViewportZoomToScale(
   };
 
   rafId = requestAnimationFrame(tick);
-  return true;
 }
 
 export function startCanvasZoomToScaleAnimation(

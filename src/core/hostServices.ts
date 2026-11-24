@@ -16,6 +16,7 @@ export interface CanvasHostServices {
   clearWheelPanSessionLock?: () => void;
   getTrackpadPanDirection?: () => TrackpadPanDirection;
   registerCanvasZoomTo100Handler?: (id: string, zoom: () => void) => () => void;
+  registerCanvasFitAllNodesHandler?: (id: string, fit: () => void) => () => void;
   registerCanvasZoomInHandler?: (id: string, zoom: () => void) => () => void;
   registerCanvasZoomOutHandler?: (id: string, zoom: () => void) => () => void;
   isCanvasTileDeleteWindow?: () => boolean;
@@ -54,6 +55,10 @@ export function getTrackpadPanDirection(): TrackpadPanDirection | undefined {
 
 export function registerCanvasZoomTo100Handler(id: string, zoom: () => void): (() => void) | undefined {
   return services.registerCanvasZoomTo100Handler?.(id, zoom);
+}
+
+export function registerCanvasFitAllNodesHandler(id: string, fit: () => void): (() => void) | undefined {
+  return services.registerCanvasFitAllNodesHandler?.(id, fit);
 }
 
 export function registerCanvasZoomInHandler(id: string, zoom: () => void): (() => void) | undefined {

@@ -129,7 +129,7 @@ export function useCanvasPanZoom({
         zoomFactor,
         pan,
         scale,
-        minScale,
+        Math.min(scale, minScale),
         maxScale,
         worldOrigin,
       );
@@ -170,7 +170,7 @@ export function useCanvasPanZoom({
       };
       let scale = store.scaleRef.current;
       if (Number.isFinite(zoomFactor) && Math.abs(zoomFactor - 1) > 1e-9) {
-        const result = zoomAt(anchorX, anchorY, zoomFactor, pan, scale, minScale, maxScale, worldOrigin);
+        const result = zoomAt(anchorX, anchorY, zoomFactor, pan, scale, Math.min(scale, minScale), maxScale, worldOrigin);
         pan = { x: result.panX, y: result.panY };
         scale = result.scale;
       }

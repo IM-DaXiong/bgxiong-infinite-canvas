@@ -140,7 +140,7 @@ export function CanvasZoomHud({
 
   // scale 优先用 prop，其次从 viewport 推导
   const scale = scaleProp ?? viewport?.scale ?? 1;
-  const pct = Math.round(scale * 100);
+  const scaleLabel = scale < 0.01 ? "<1%" : `${Math.round(scale * 100)}%`;
 
   // 模式 A：± 调用 zoomViewportAtHostCenter
   const handleZoomInA = useCallback(() => {
@@ -306,7 +306,7 @@ export function CanvasZoomHud({
           textAlign: "center",
         }}
       >
-        {pct}%
+        {scaleLabel}
       </button>
       {/* + */}
       <button

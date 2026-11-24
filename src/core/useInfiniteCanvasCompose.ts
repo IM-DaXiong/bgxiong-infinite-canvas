@@ -29,7 +29,7 @@ import { useCanvasNodeDrag } from '../interaction/useCanvasNodeDrag';
 import { useCanvasNodeMount } from '../render/useCanvasNodeMount';
 import { useInfiniteCanvasHostSize } from './useInfiniteCanvasHostSize';
 import { useBindCanvasInteractionApi } from './useBindCanvasInteractionApi';
-import { useCanvasZoomTo100 } from './useCanvasZoomTo100';
+import { useCanvasViewportCommands } from './useCanvasViewportCommands';
 import { bindCanvasRootListeners } from '../listeners/canvasRootListenerBinder';
 import type { ContentBounds, MarqueePointerState, MarqueeRect } from './types';
 import type { InfiniteCanvasViewportProps } from '../render/InfiniteCanvasViewport';
@@ -446,10 +446,12 @@ export function useInfiniteCanvasCompose<T>(props: InfiniteCanvasProps<T>) {
     participantCount: dragParticipantIds.size,
   });
 
-  const { applyViewportImperative, zoomTo100 } = useCanvasZoomTo100({
+  const { applyViewportImperative, zoomTo100, fitAllNodes } = useCanvasViewportCommands({
     rootRef,
     renderContentBoundsRef,
     viewportStore,
+    nodes: nodesForSpatial,
+    scopeKey,
     minScale,
     maxScale,
   });
@@ -674,6 +676,7 @@ export function useInfiniteCanvasCompose<T>(props: InfiniteCanvasProps<T>) {
     zoomAt,
     zoomTo100,
     reset,
+    fitAllNodes,
     resizeDimensions,
     isMiddlePanning,
     isMarqueeActive,

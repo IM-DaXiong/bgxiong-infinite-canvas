@@ -1,0 +1,97 @@
+import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { InfiniteCanvas } from "./InfiniteCanvas";
+import { CONTENT_BOUNDS_PADDING } from "./constants";
+import { setCanvasHostServices } from "./core/hostServices";
+import type { CanvasViewport } from "./types";
+import { worldToScreen } from "./utils/canvasMath";
+
+const nodes = [
+  { id: "left", x: -100_000, y: 100, width: 120, height: 90, data: null },
+  { id: "right", x: 80_000, y: 200, width: 500, height: 140, data: null },
+  { id: "top", x: 100, y: -35_000, width: 100, height: 200, data: null },
+  { id: "bottom", x: -50, y: 30_000, width: 120, height: 1_200, data: null },
+];
+
+describe("InfiniteCanvas fit all nodes", () => {
+  let fit: () => void;
+  let zoomTo100: () => void;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+    vi.stubGlobal("ResizeObserver", class {
+      observe() {}
+      disconnect() {}
+    });
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
+    setCanvasHostServices({
+      registerCanvasFitAllNodesHandler: (_id, handler) => { fit = handler; return () => {}; },
+      registerCanvasZoomTo100Handler: (_id, handler) => { zoomTo100 = handler; return () => {}; },
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+    setCanvasHostServices({});
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it("animates all four outer edges into the host and commits once below the manual zoom floor", () => {
+    const change = vi.fn();
+    const { container } = render(<InfiniteCanvas nodes={nodes} minScale={0.01} zoomHudFocusCanvasId="canvas"
+      viewportScopeKey="project" onViewportChange={change} renderNode={() => null} />);
+    change.mockClear();
+
+    act(() => {
+      fit();
+      vi.advanceTimersByTime(96);
+    });
+    expect(change).not.toHaveBeenCalled();
+    const world = [...container.querySelectorAll<HTMLDivElement>("div")].find((element) => element.style.transform.startsWith("translate("));
+    expect(world?.style.transform).toMatch(/scale\(0\./);
+
+    act(() => vi.advanceTimersByTime(250));
+    expect(change).toHaveBeenCalledExactlyOnceWith(expect.anything(), { source: "user", kind: "command", phase: "commit" });
+    const view: CanvasViewport = change.mock.calls[0]![0];
+    expect(view.scale).toBeCloseTo((800 - 96) / 180_500, 9);
+    const origin = { x: nodes[0]!.x - CONTENT_BOUNDS_PADDING, y: nodes[2]!.y - CONTENT_BOUNDS_PADDING };
+    const topLeft = worldToScreen(-100_000, -35_000, view, origin);
+    const bottomRight = worldToScreen(80_500, 31_200, view, origin);
+    expect(topLeft.x).toBeCloseTo(48);
+    expect(bottomRight.x).toBeCloseTo(752);
+    expect(topLeft.y).toBeGreaterThanOrEqual(48);
+    expect(bottomRight.y).toBeLessThanOrEqual(552);
+    expect(topLeft.y + bottomRight.y).toBeCloseTo(600);
+
+    act(() => {
+      zoomTo100();
+      vi.advanceTimersByTime(320);
+    });
+    expect(change).toHaveBeenLastCalledWith(expect.objectContaining({ scale: 1 }),
+      { source: "user", kind: "command", phase: "commit" });
+  });
+
+  it("ignores an empty canvas and discards the animation when the viewport scope changes", () => {
+    const change = vi.fn();
+    const props = { zoomHudFocusCanvasId: "canvas", onViewportChange: change, renderNode: () => null };
+    const { rerender } = render(<InfiniteCanvas {...props} nodes={[]} viewportScopeKey="empty" />);
+    act(() => {
+      fit();
+      vi.advanceTimersByTime(320);
+    });
+    expect(change).not.toHaveBeenCalled();
+
+    rerender(<InfiniteCanvas {...props} nodes={nodes} viewportScopeKey="first" />);
+    change.mockClear();
+    act(() => {
+      fit();
+      vi.advanceTimersByTime(96);
+    });
+    rerender(<InfiniteCanvas {...props} nodes={nodes} viewportScopeKey="second" />);
+    act(() => vi.advanceTimersByTime(320));
+    expect(change.mock.calls.some(([, meta]) => meta?.phase === "commit")).toBe(false);
+  });
+});
