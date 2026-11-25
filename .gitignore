@@ -2,3 +2,7 @@ node_modules/
 dist/
 *.log
 examples/browser/vendor/*.tgz
+
+# Local IDE / AI assistant files (kept outside version control)
+.cursor/
+AGENTS.md

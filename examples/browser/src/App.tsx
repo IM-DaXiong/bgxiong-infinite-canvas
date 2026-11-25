@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CanvasBezierEdge,
   CanvasLinkDragPreview,
@@ -10,13 +10,13 @@ import {
   InfiniteCanvas,
   MediaNodeTileShell,
   buildCanvasEdgePortGeometryKey,
+  useCanvasLinkGesture,
   type CanvasConnectorProfile,
   type CanvasInteractionApi,
   type CanvasNode,
   type CanvasViewport,
   type NodeRenderProps,
 } from "@bgxiong/infinite-canvas";
-import { useCanvasLinkGesture } from "@bgxiong/infinite-canvas";
 import { createFixture, initialViewport, type FixtureName, type Tile } from "./fixture";
 import fixtureImage from "./fixture.png";
 
@@ -33,6 +33,9 @@ const profile: CanvasConnectorProfile = {
     outputEdgeAnchorExtraX: 0,
   },
 };
+
+const MAX_PORTS = 4;
+const DEFAULT_NODE_SIZE = { width: 280, height: 160 };
 
 export function App() {
   const [fixture, setFixture] = useState<FixtureName>("small");
@@ -74,21 +77,57 @@ function Graph({ fixture, selectFixture, reset }: {
     return byTarget;
   }, [edges]);
   const visibleCount = useCallback((id: string) =>
-    Math.min(4, Math.max(0, ...(incoming.get(id) ?? []).map((edge) => edge.toPortIndex + 1)) + 1), [incoming]);
+    Math.min(MAX_PORTS, Math.max(0, ...(incoming.get(id) ?? []).map((edge) => edge.toPortIndex + 1)) + 1), [incoming]);
   const screenToWorld = useCallback((x: number, y: number) =>
     interaction.current?.clientToWorld(x, y) ?? { x, y }, []);
   const getWorldTransform = useCallback(() => {
     const origin = screenToWorld(0, 0);
     return { offsetX: -origin.x * viewport.scale, offsetY: -origin.y * viewport.scale };
   }, [screenToWorld, viewport.scale]);
+
+  const bump = useCallback(() => setCommits((value) => value + 1), []);
+  const worldAtHostCenter = useCallback(() => {
+    const rect = rootRef.current?.getBoundingClientRect();
+    if (!rect) return { x: 96, y: 74 };
+    return interaction.current?.clientToWorld(rect.left + rect.width / 2, rect.top + rect.height / 2)
+      ?? { x: 96, y: 74 };
+  }, []);
+
+  const addTextNode = useCallback((at?: { x: number; y: number }) => {
+    const origin = at ?? worldAtHostCenter();
+    const node: CanvasNode<Tile> = {
+      id: `added:${crypto.randomUUID()}`,
+      x: origin.x,
+      y: origin.y - DEFAULT_NODE_SIZE.height / 2,
+      width: DEFAULT_NODE_SIZE.width,
+      height: DEFAULT_NODE_SIZE.height,
+      data: { kind: "text", title: "Note", body: "A host-owned text node." },
+    };
+    setNodes((previous) => [...previous, node]);
+    setSelected(new Set([node.id]));
+    setSelectedEdge(null);
+    bump();
+    return node;
+  }, [bump, worldAtHostCenter]);
+
+  const deleteSelected = useCallback(() => {
+    setSelected((current) => {
+      if (current.size === 0) return current;
+      setNodes((previous) => previous.filter((node) => !current.has(node.id)));
+      setEdges((previous) => previous.filter((edge) => !current.has(edge.fromNodeId) && !current.has(edge.toNodeId)));
+      setSelectedEdge(null);
+      bump();
+      return new Set();
+    });
+  }, [bump]);
+
   const link = useCanvasLinkGesture({
     edges,
     interaction: { rootRef, viewport, screenToWorld, getWorldTransform },
     adapter: {
       resolveBodyPortLayout: (id) => nodesById.has(id)
-        ? { acceptsInput: true, visibleCount: visibleCount(id), maxPorts: 4 }
+        ? { acceptsInput: true, visibleCount: visibleCount(id), maxPorts: MAX_PORTS }
         : null,
-      onInputPortsAtCapacity: () => {},
       onConnect(intent, session) {
         const { fromNodeId, toNodeId, portIndex, detachedEdgeId } = intent;
         if (fromNodeId !== toNodeId && !session.edges.some((edge) =>
@@ -98,7 +137,7 @@ function Graph({ fixture, selectFixture, reset }: {
             ...previous.filter((edge) => edge.id !== id && !(edge.toNodeId === toNodeId && edge.toPortIndex === portIndex)),
             { id, fromNodeId, toNodeId, toPortIndex: portIndex },
           ]);
-          setCommits((value) => value + 1);
+          bump();
           requestAnimationFrame(session.clear);
         }
         session.clear();
@@ -106,15 +145,37 @@ function Graph({ fixture, selectFixture, reset }: {
       onDisconnect(id, session) {
         setEdges((previous) => previous.filter((edge) => edge.id !== id));
         setSelectedEdge(null);
-        setCommits((value) => value + 1);
+        bump();
         session.clear();
+      },
+      onConnectEndBlank({ fromNodeId, world }) {
+        const node = addTextNode(world);
+        setEdges((previous) => [...previous, {
+          id: crypto.randomUUID(),
+          fromNodeId,
+          toNodeId: node.id,
+          toPortIndex: 0,
+        }]);
       },
     },
   });
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Delete" && event.key !== "Backspace") return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.closest("input, textarea, select") || target.isContentEditable)) return;
+      if (selected.size === 0) return;
+      event.preventDefault();
+      deleteSelected();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [deleteSelected, selected]);
+
   const update = (id: string, change: (node: CanvasNode<Tile>) => CanvasNode<Tile>) => {
     setNodes((previous) => previous.map((node) => node.id === id ? change(node) : node));
-    setCommits((value) => value + 1);
+    bump();
   };
   const badgeIds = useMemo(() => selectedEdge ? new Set([selectedEdge]) : new Set<string>(), [selectedEdge]);
   const portKey = useMemo(() => buildCanvasEdgePortGeometryKey(
@@ -190,10 +251,24 @@ function Graph({ fixture, selectFixture, reset }: {
   return (
     <main className="example bgx-canvas-theme">
       <header className="example-toolbar">
-        <h1>Infinite Canvas</h1>
+        <h1>BGXiong Infinite Canvas</h1>
         <button aria-pressed={fixture === "small"} onClick={() => selectFixture("small")}>Small graph</button>
         <button aria-pressed={fixture === "dense"} onClick={() => selectFixture("dense")}>Dense graph</button>
         <button onClick={reset}>Reset graph</button>
+        <button type="button" onClick={() => addTextNode()}>Add text node</button>
+        <button type="button" onClick={deleteSelected} disabled={selected.size === 0}>Delete selected</button>
+        <details className="example-help">
+          <summary>How to use</summary>
+          <div>
+            <ul>
+              <li>Drag a card to move it. Drag a rectangle on empty canvas to box-select. Ctrl/Cmd-click adds or removes a card from the selection.</li>
+              <li>Use the on-canvas zoom buttons, or scroll / pinch to zoom. Middle-drag or a trackpad pan moves the view. Reset view restores 100% at the host center.</li>
+              <li>Drag an output port to an unused input port to connect. Drag an occupied input to disconnect or reconnect. Drop a new link on empty canvas to create and connect a text node.</li>
+              <li>Select a card to edit its title. Drag a border handle to resize. Use the tile control to restore the default size.</li>
+              <li>Delete or Backspace removes selected cards. Edits stay in memory and reset on reload or Reset graph.</li>
+            </ul>
+          </div>
+        </details>
         <output>{nodes.length} nodes · {edges.length} links · {selected.size} selected · {commits} commits</output>
       </header>
       <div ref={rootRef} className="example-host">
@@ -212,10 +287,13 @@ function Graph({ fixture, selectFixture, reset }: {
           }}
           onAllNodePositionsCommit={(positions) => {
             setNodes((previous) => previous.map((node) => positions[node.id] ? { ...node, ...positions[node.id] } : node));
-            setCommits((value) => value + 1);
+            bump();
           }}
           onNodeResizeCommit={({ id, width, height }) => update(id, (node) => ({ ...node, width, height }))}
-          resolveTileResetSize={(id) => defaults.nodes.find((node) => node.id === id) ?? null}
+          resolveTileResetSize={(id) => {
+            const original = defaults.nodes.find((node) => node.id === id);
+            return original ?? DEFAULT_NODE_SIZE;
+          }}
           edgePortGeometryKey={portKey}
           useViewportEdgeStrokeWidths
           submitBadgeEdgeIds={badgeIds}

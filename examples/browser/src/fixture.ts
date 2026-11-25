@@ -34,6 +34,7 @@ export function createFixture(fixture: FixtureName): { nodes: CanvasNode<Tile>[]
     edges: [
       { id: "prompt-to-image", fromNodeId: "small:text", toNodeId: "small:image", toPortIndex: 0 },
       { id: "image-to-video", fromNodeId: "small:image", toNodeId: "small:video", toPortIndex: 0 },
+      { id: "prompt-to-audio", fromNodeId: "small:text", toNodeId: "small:audio", toPortIndex: 0 },
     ],
   };
 }

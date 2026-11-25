@@ -1,15 +1,37 @@
-> **BAS-3 修订 / 用户 t372–t374 / 2026-11-23**：唯一交付根 `L:\00Dev\bgxiong-00-release` 下必须直接平级 `dev-项目名`、`release-项目名`、`cdn-项目名`、`deploy-项目名`，不再有编号分类/主机名/client/ai-story导航外壳。进入项目目录就选/拖成品；包内模块/平台结构照旧，CDN实际对象键不变。按本仓 RELEASE_OUTPUTS.md；同项目/用途/类型/平台/渠道只保留有版本/构建证据的最新完整成品，核验后删旧版，不按复制mtime判断；运行安装目录、源码、配置、缓存不迁移。
+# 本仓交付归集入口
 
-# 本仓交付归集入口（BAS-3，2026-11-23）
+维护者可以把已验收的发行包归集到环境变量 `BGX_RELEASE_ROOT` 指向的目录。每台机器自己设置该变量，不要在仓库文档里写死盘符、用户名或其他机器绝对路径。外部使用者构建或安装本包时不需要这个目录。
 
-用户指定唯一最终交付根 `L:\00Dev\bgxiong-00-release`。所有智能体完成打包发行、开发/测试版编译或开发人员拿走测试前，必须按下表归集已完成成果；只报target/dist/旧artifacts路径不算交付。
+在该根目录下按用途与项目名平级放置成品，例如：
 
-完整权威合同（本机开发文档，不是对外SDK构建依赖）：`L:/00Dev/bgxiong-ai-story/docs/dev/guides/20261123-GUIDE-unified-delivery-root.md`。本仓源码、缓存、运行路径与用户安装布局不改，外部用户无需此L盘。密钥、私有配置、数据库/备份、源码checkout、缓存和日志不入交付目录；不移动正在运行的程序。
+- `dev-bgxiong-infinite-canvas`
+- `release-bgxiong-infinite-canvas`
+- `cdn-bgxiong-infinite-canvas`（如有 CDN 载荷）
+- `deploy-bgxiong-infinite-canvas`（如有部署载荷）
 
-- **无限画布npm tgz及许可/摘要**：旧 `仓根bgxiong-infinite-canvas-*.tgz; dist/` → 唯一根下 `release-bgxiong-infinite-canvas`。入口 `package.json; npm pack --pack-destination <目标>`。dist是内部编译输入；保留tgz内部package/语义，不再外包一层；未授权不npm publish。
+进入对应项目目录即可选取或复制成品。包内的模块或平台结构保持不变。若有 CDN 对象，只把该远端前缀下的成套载荷放进对应目录，上传时拖其中内容，不要把本机分类父目录当成包装层。
 
-CDN项目平级目录只放该远端前缀的载荷，拖**其中内容**；本机 cdn-项目名 不是远端对象目录，不要作为包装层上传。ZIP/manifest/latest/index/signature/checksum必须同批，生产验签/资格/序号按原规范，不能用测试签名冒充生产。
+同一项目、用途、类型、平台或渠道只保留有版本或构建证据的最新完整成品；核验后再删除旧版，不要按复制时间判断新旧。源码 checkout、工具缓存、运行中的安装目录、配置、密钥、私有配置、数据库或备份、以及日志都不要迁入该根目录。
 
-若入口有输出参数，显式传对应目标；否则构建成功并完成现行验收后，用主仓`scripts/stage-delivery-output.py --source <完整已验成品> --relative <上表相对路径> --check`核对，再去掉--check归集。主仓不在本机时按相同规则人工白名单复制并核每文件摘要，不因此要求外部SDK用户安装主程序。自动归集入口与显式stage边界见权威合同；本次包含已确认交付成品迁移，但没有构建、打包、签名、上传或部署。源码内部工作目录/运行安装档案不因归集要求迁移。
+## 本包产物
 
-完成前回报真实归集路径、版本/源码/平台、文件闭包与摘要、实际验证层及NOT_RUN；空目录/复制成功不能代替发布/真实运行验收。待签名、缺包、未归集或依赖原checkout的启动器均标待交付。
+BGXiong Infinite Canvas 的对外交付物是 npm tarball（以及随后附带的许可与摘要文件）。`dist/` 只是仓库内的编译输出，不能单独当作已交付成品。保留 tarball 内部的 `package/` 布局，不要再外包一层。未经权利人授权，不要执行 `npm publish`。
+
+在仓库根目录完成 `npm ci`、`npm test`、`npm run typecheck` 和 `npm run build` 后，把包打到发行目录。先确认已经设置 `BGX_RELEASE_ROOT`。
+
+Unix-like shells:
+
+```sh
+npm pack --pack-destination "$BGX_RELEASE_ROOT/release-bgxiong-infinite-canvas"
+```
+
+PowerShell:
+
+```powershell
+if (-not $env:BGX_RELEASE_ROOT) { throw 'Set BGX_RELEASE_ROOT to your delivery root' }
+npm pack --pack-destination (Join-Path $env:BGX_RELEASE_ROOT 'release-bgxiong-infinite-canvas')
+```
+
+ZIP、摘要或其他成套校验文件应与对应 tarball 放在同一目录。完成归集后，记录真实目标路径、版本、文件闭包与摘要，以及实际做过的验证；空目录或一次复制成功不能代替构建、测试或运行验收。
+
+更完整的跨项目归集约定若存在，属于维护者本机文档，不是使用本仓库或安装本包的前提。

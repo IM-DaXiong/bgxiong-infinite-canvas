@@ -24,7 +24,10 @@
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "demo": "npm run build && npm --prefix examples/browser install && npm --prefix examples/browser run dev",
+    "demo:build": "npm run build && npm --prefix examples/browser install && npm --prefix examples/browser run build",
+    "demo:preview": "npm --prefix examples/browser run preview"
   },
   "devDependencies": {
     "@testing-library/react": "16.3.2",

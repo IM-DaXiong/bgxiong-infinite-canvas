@@ -1,4 +1,4 @@
-# 画布开发规范
+# BGXiong Infinite Canvas 开发规范
 
 ## 触摸板平移方向
 
