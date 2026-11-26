@@ -68,6 +68,7 @@ export interface CanvasLinkGestureSession {
 export interface CanvasLinkGestureAdapter {
   resolveExistingReference?: (from: string, to: string, detachedId?: string) => PortEdgeDto[];
   onConnect: (intent: CanvasLinkIntent, session: CanvasLinkGestureSession) => void;
+  selectOutputEdges?: (edgeIds: readonly string[]) => void;
   selectEdgeById?: (edgeId: string) => void;
   onDisconnect: (edgeId: string, session: CanvasLinkGestureSession) => void;
   onBeginGesture?: () => void;
@@ -149,6 +150,8 @@ export function useCanvasLinkGesture({
   const occupiedPress = useRef<{
     pointerId: number; x: number; y: number; drag: CanvasLinkDragState;
   } | null>(null);
+  const outputPress = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+  const draggedOutput = useRef<string | null>(null);
   const consumedPortClick = useRef<{ nodeId: string; portIndex: number } | null>(null);
   const beginGestureRef = useRef(adapter.onBeginGesture);
   beginGestureRef.current = adapter.onBeginGesture;
@@ -232,7 +235,9 @@ export function useCanvasLinkGesture({
 
   const handleOutputPortPointerDown = useCallback(
     (e: React.PointerEvent, nodeId: string) => {
-      if (occupiedPress.current || isConnectBlocked(nodeId)) return;
+      if (e.button !== 0 || occupiedPress.current || outputPress.current || isConnectBlocked(nodeId)) return;
+      outputPress.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY };
+      draggedOutput.current = null;
       consumedPortClick.current = null;
       e.preventDefault();
       e.stopPropagation();
@@ -257,16 +262,31 @@ export function useCanvasLinkGesture({
   );
 
   const handleOutputPortClick = useCallback(
-    (_e: React.MouseEvent, nodeId: string) => {
+    (e: React.MouseEvent, nodeId: string) => {
+      if (e.detail > 0 && draggedOutput.current === nodeId) {
+        draggedOutput.current = null;
+        return;
+      }
       if (isConnectBlocked(nodeId)) return;
+      const outgoing = edgesRef.current.filter(edge => edge.fromNodeId === nodeId);
+      if (outgoing.length && adapter.selectOutputEdges) {
+        setConnectFromNodeId(null);
+        adapter.selectOutputEdges(outgoing.map(edge => edge.id));
+        return;
+      }
+      if (outgoing.length === 1 && adapter.selectEdgeById) {
+        setConnectFromNodeId(null);
+        adapter.selectEdgeById(outgoing[0]!.id);
+        return;
+      }
       setConnectFromNodeId((prev) => (prev === nodeId ? null : nodeId));
     },
-    [isConnectBlocked],
+    [isConnectBlocked, adapter],
   );
 
   const handleOccupiedInputPortPointerDown = useCallback(
     (e: React.PointerEvent, occupied: PortEdgeDto) => {
-      if (e.button !== 0 || occupiedPress.current) return;
+      if (e.button !== 0 || occupiedPress.current || outputPress.current) return;
       if (isDisconnectBlocked(occupied.fromNodeId) || isDisconnectBlocked(occupied.toNodeId)) return;
       e.preventDefault();
       e.stopPropagation();
@@ -344,6 +364,7 @@ export function useCanvasLinkGesture({
     };
 
     const onMove = (ev: PointerEvent) => {
+      if (outputPress.current && outputPress.current.pointerId !== ev.pointerId) return;
       const press = occupiedPress.current;
       if (press) {
         if (press.pointerId !== ev.pointerId) return;
@@ -399,6 +420,9 @@ export function useCanvasLinkGesture({
     };
 
     const onUp = (ev: PointerEvent) => {
+      const output = outputPress.current;
+      if (output && output.pointerId !== ev.pointerId) return;
+      outputPress.current = null;
       const press = occupiedPress.current;
       if (press && press.pointerId !== ev.pointerId) return;
       occupiedPress.current = null;
@@ -413,6 +437,14 @@ export function useCanvasLinkGesture({
         setConnectFromNodeId(null);
       }
       if (ev.type === "pointercancel") return;
+      if (output) {
+        const moved = Math.hypot(ev.clientX - output.x, ev.clientY - output.y);
+        if (!active.dragArmed && moved < DETACH_CANCEL_ARM_THRESHOLD_PX) {
+          setConnectFromNodeId(null);
+          return; // The button click selects its wires or arms an empty output.
+        }
+        draggedOutput.current = active.fromNodeId;
+      }
       const releaseDistance = press ? Math.hypot(ev.clientX - press.x, ev.clientY - press.y) : 0;
       if (press && active.detachedEdgeId && releaseDistance < DETACH_CANCEL_ARM_THRESHOLD_PX) {
         selectEdgeRef.current?.(active.detachedEdgeId);

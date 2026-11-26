@@ -12,6 +12,8 @@ import {
   EDGE_SUBMIT_BADGE_ARROW_SIZE_PX,
   EDGE_SUBMIT_BADGE_LABEL_MAX_CHARS,
   EDGE_COLORS,
+  PORT_HIT_SLOP_PX, INPUT_PORT_SIZE_PX, OUTPUT_PORT_SIZE_PX,
+  type EdgeRenderInput,
   screenConstantViewportDivisor,
   tAtCycleElapsed,
   cycleElapsedMsForProgress,
@@ -55,9 +57,27 @@ function maybeLogEdgeChromeTier(
   log("EDGE_SUBMIT_BADGE", "chrome_tier", { edgeId, scale, tier: next });
 }
 
+type Endpoints = Pick<EdgeRenderInput, "x0" | "y0" | "x1" | "y1" | "cx" | "cx2">;
+
+// Keep the animated label visible, but let pointer events reach its two ports.
+function badgeHitClipPath(edge: Endpoints, padX: number, padY: number, radius: number): string {
+  const { x0, x1, y0, y1, cx, cx2 } = edge;
+  const left = Math.min(x0, x1, cx, cx2) - padX - radius;
+  const right = Math.max(x0, x1, cx, cx2) + padX + radius;
+  const top = Math.min(y0, y1) - padY - radius;
+  const bottom = Math.max(y0, y1) + padY + radius;
+  const bounds = `M${left} ${top} H${right} V${bottom} H${left} Z`;
+  const circle = (x: number, y: number, r: number) =>
+    `M${x - r} ${y} a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0 Z`;
+  const distance = Math.hypot(x1 - x0, y1 - y0);
+  if (distance < 2 * radius) return bounds + circle((x0 + x1) / 2, (y0 + y1) / 2, radius + distance / 2);
+  return bounds + circle(x0, y0, radius) + circle(x1, y1, radius);
+}
+
 /** 所有连线共用显示策略；远距和取消选中时卸载运动时钟。 */
 export function CanvasEdgeFlowOverlay(props: {
   pathD: string; edgeId: string; scale: number;
+  endpoints?: Endpoints;
   active: boolean; badgeLabel?: string | null;
 }) {
   const tierRef = useRef<CanvasEdgeChromeTier | undefined>(undefined);
@@ -70,11 +90,13 @@ export function CanvasEdgeFlowOverlay(props: {
 /** 标识缺省时仍展示方向与轨迹；运动时钟不依赖几何或缩放重启。 */
 function EdgeFlowMotion({
   pathD,
+  endpoints,
   edgeId,
   scale,
   badgeLabel,
 }: {
   pathD: string;
+  endpoints?: Endpoints;
   edgeId: string;
   scale: number;
   badgeLabel?: string | null;
@@ -83,6 +105,8 @@ function EdgeFlowMotion({
   const measurePathRef = useRef<SVGPathElement | null>(null);
   const crawlPathRef = useRef<SVGPathElement | null>(null);
   const capsuleRef = useRef<SVGGElement | null>(null);
+  const hitClipRef = useRef<SVGClipPathElement | null>(null);
+  const hitClipId = React.useId();
   const arrowRef = useRef<SVGGElement | null>(null);
   const pausedRef = useRef(false);
   const draggingRef = useRef(false);
@@ -142,6 +166,8 @@ function EdgeFlowMotion({
     const pt = pathEl.getPointAtLength((clamped / 100) * len);
     if (capsuleRef.current) {
       capsuleRef.current.setAttribute("transform", `translate(${pt.x} ${pt.y})`);
+      // The label moves along the wire. Keep the two holes in its hit area fixed at the ports.
+      hitClipRef.current?.setAttribute("transform", `translate(${-pt.x} ${-pt.y})`);
     }
     if (crawlPathRef.current) {
       crawlPathRef.current.setAttribute(
@@ -325,6 +351,8 @@ function EdgeFlowMotion({
     [resumeClockIfAllowed],
   );
 
+  const hitClip = endpoints && badgeLabel ? badgeHitClipPath(endpoints, width / 2 + hitPad,
+    height / 2 + hitPad, (Math.max(INPUT_PORT_SIZE_PX, OUTPUT_PORT_SIZE_PX) + PORT_HIT_SLOP_PX) / divisor) : null;
   const initialDash = crawlDashOffsetForProgress(progressRef.current);
 
   return (
@@ -358,12 +386,13 @@ function EdgeFlowMotion({
       >
         <polygon points={arrowPoints} fill={EDGE_COLORS.strokeSelected} />
       </g>
+      {hitClip && <defs><clipPath id={hitClipId} ref={hitClipRef}><path d={hitClip} clipRule="evenodd" /></clipPath></defs>}
       {badgeLabel ? <g
         ref={capsuleRef}
         transform="translate(0 0)"
         data-edge-submit-badge-hit="1"
         style={{
-          pointerEvents: "all",
+          pointerEvents: "none",
           cursor: dragging ? "grabbing" : "grab",
         }}
         onPointerLeave={onPointerLeave}
@@ -379,6 +408,8 @@ function EdgeFlowMotion({
           width={width + hitPad * 2}
           height={height + hitPad * 2}
           fill="transparent"
+          pointerEvents="all"
+          clipPath={hitClip ? `url(#${hitClipId})` : undefined}
         />
         <rect
           x={-width / 2}

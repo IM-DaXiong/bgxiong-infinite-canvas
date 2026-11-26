@@ -184,6 +184,7 @@ export function CanvasBezierEdge({
       <CanvasEdgeFlowOverlay
         active={showSubmitBadge}
         pathD={pathD}
+        endpoints={bezier}
         edgeId={edge.id}
         scale={scale}
         badgeLabel={badgeLabel}

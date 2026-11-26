@@ -5,7 +5,7 @@
 ## 当前包装
 
 本仓库源码和 `package.json` 描述的是
-`@bgxiong/infinite-canvas@0.1.0-rc.27`。该包为 ESM，导出
+`@bgxiong/infinite-canvas@0.1.0-rc.28`。该包为 ESM，导出
 `.`（JavaScript 与 TypeScript 声明）以及 `./styles.css`。
 清单仍标记为 `private: true`，项目许可证尚未确定。本仓库目前是私有的；除非权利人另行授权，否则不要更改其可见性，也不要执行 `npm publish`。
 
@@ -24,14 +24,14 @@ npm pack
 
 `npm run typecheck` 目前不能作为发行门槛。它仍会因为 `tsconfig.json` 纳入的既有测试而失败。请优先使用 `npm test` 和 `npm run build`（后者使用排除测试的 `tsconfig.build.json`）。
 
-这会生成 `bgxiong-infinite-canvas-0.1.0-rc.27.tgz`（文件名跟随 `package.json`）。请记录你刚打包出的文件的 SHA-256。仓库内浏览器示例不会从 `examples/browser/vendor/` 安装这个 tarball。它在本地完成库构建后，依赖仓库根目录的 `"@bgxiong/infinite-canvas": "file:../.."`。若要运行示例，请在仓库根目录使用 `npm run demo`，或遵循[入门指南](docs/getting-started.md)和 README 中的[运行演示](README.md#运行演示)一节。
+这会生成 `bgxiong-infinite-canvas-0.1.0-rc.28.tgz`（文件名跟随 `package.json`）。请记录你刚打包出的文件的 SHA-256。仓库内浏览器示例不会从 `examples/browser/vendor/` 安装这个 tarball。它在本地完成库构建后，依赖仓库根目录的 `"@bgxiong/infinite-canvas": "file:../.."`。若要运行示例，请在仓库根目录使用 `npm run demo`，或遵循[入门指南](docs/getting-started.md)和 README 中的[运行演示](README.md#运行演示)一节。
 
 打包出的 tarball 用于把本库安装到**单独的**应用中，或供维护者归集。维护者可以把通过校验的 tarball 复制到 [RELEASE_OUTPUTS.md](RELEASE_OUTPUTS.md) 中说明的 `release-bgxiong-infinite-canvas` 目录。
 
 用 PowerShell 校验你刚打包的 tarball（把期望哈希换成你记录的摘要；若文件写到了别处，请调整路径）：
 
 ```powershell
-$pack = 'bgxiong-infinite-canvas-0.1.0-rc.27.tgz'
+$pack = 'bgxiong-infinite-canvas-0.1.0-rc.28.tgz'
 $expected = '<sha256-of-the-tarball-you-just-packed>'
 if ((Get-FileHash -LiteralPath $pack -Algorithm SHA256).Hash -ne $expected) {
   throw 'Canvas tarball SHA-256 mismatch'
@@ -45,7 +45,7 @@ npm tarball 应只包含清单、发行输出和 README（以及一旦成为包�
 
 ## 历史冻结候选（v0.1.0-rc.4）
 
-以下事实只适用于较旧的私有 GitHub Release，不得当作当前 `0.1.0-rc.27` 包装的摘要或文件名。
+以下事实只适用于较旧的私有 GitHub Release，不得当作当前 `0.1.0-rc.28` 包装的摘要或文件名。
 
 - 包装：`@bgxiong/infinite-canvas@0.1.0-rc.4`，ESM，117982 字节。
 - 运行时源码：`a48d5fb22b049d2f833b720486616392357d75ec`。

@@ -60,7 +60,8 @@ function Graph({ fixture, selectFixture, reset }: {
   const [edges, setEdges] = useState(defaults.edges);
   const [viewport, setViewport] = useState<CanvasViewport>(initialViewport);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
+  const [selectedEdges, setSelectedEdges] = useState<readonly string[]>([]);
+  const selectEdge = (id: string) => setSelectedEdges([id]);
   const [commits, setCommits] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const interaction = useRef<CanvasInteractionApi | null>(null);
@@ -105,7 +106,7 @@ function Graph({ fixture, selectFixture, reset }: {
     };
     setNodes((previous) => [...previous, node]);
     setSelected(new Set([node.id]));
-    setSelectedEdge(null);
+    setSelectedEdges([]);
     bump();
     return node;
   }, [bump, worldAtHostCenter]);
@@ -115,7 +116,7 @@ function Graph({ fixture, selectFixture, reset }: {
       if (current.size === 0) return current;
       setNodes((previous) => previous.filter((node) => !current.has(node.id)));
       setEdges((previous) => previous.filter((edge) => !current.has(edge.fromNodeId) && !current.has(edge.toNodeId)));
-      setSelectedEdge(null);
+      setSelectedEdges([]);
       bump();
       return new Set();
     });
@@ -128,7 +129,8 @@ function Graph({ fixture, selectFixture, reset }: {
       resolveBodyPortLayout: (id) => nodesById.has(id)
         ? { acceptsInput: true, visibleCount: visibleCount(id), maxPorts: MAX_PORTS }
         : null,
-      selectEdgeById: setSelectedEdge,
+      selectEdgeById: selectEdge,
+      selectOutputEdges: setSelectedEdges,
       onConnect(intent, session) {
         const { fromNodeId, toNodeId, portIndex, detachedEdgeId } = intent;
         if (fromNodeId !== toNodeId && !session.edges.some((edge) =>
@@ -145,7 +147,7 @@ function Graph({ fixture, selectFixture, reset }: {
       },
       onDisconnect(id, session) {
         setEdges((previous) => previous.filter((edge) => edge.id !== id));
-        setSelectedEdge(null);
+        setSelectedEdges([]);
         bump();
         session.clear();
       },
@@ -178,7 +180,7 @@ function Graph({ fixture, selectFixture, reset }: {
     setNodes((previous) => previous.map((node) => node.id === id ? change(node) : node));
     bump();
   };
-  const badgeIds = useMemo(() => selectedEdge ? new Set([selectedEdge]) : new Set<string>(), [selectedEdge]);
+  const badgeIds = useMemo(() => new Set(selectedEdges), [selectedEdges]);
   const portKey = useMemo(() => buildCanvasEdgePortGeometryKey(
     edges,
     new Map(nodes.map((node) => [node.id, { visibleCount: visibleCount(node.id) }])),
@@ -282,7 +284,7 @@ function Graph({ fixture, selectFixture, reset }: {
           onDragStateChange={(active) => { dragging.current = active; }}
           onSelectionChange={(selection) => setSelected(selection.nodeIds)}
           onBlankClick={() => {
-            setSelectedEdge(null);
+            setSelectedEdges([]);
             link.setConnectFromNodeId(null);
             link.setLinkDrag(null);
           }}
@@ -297,20 +299,22 @@ function Graph({ fixture, selectFixture, reset }: {
           }}
           edgePortGeometryKey={portKey}
           useViewportEdgeStrokeWidths
+          promotedEdgeIds={badgeIds}
           submitBadgeEdgeIds={badgeIds}
           renderNode={renderNode}
           renderEdge={(props) => (
             <CanvasBezierEdge
               {...props}
-              selected={selectedEdge === props.edge.id}
+              selected={badgeIds.has(props.edge.id)}
               toPortIndex={props.edge.toPortIndex ?? 0}
               visibleInputPortCount={visibleCount(props.edge.toNodeId)}
               fromProfile={profile}
               toProfile={profile}
               visualStore={link.portVisualStore}
-              onSelect={setSelectedEdge}
-              showSubmitBadge={selectedEdge === props.edge.id}
-              badgeLabel={selectedEdge === props.edge.id ? nodesById.get(props.edge.fromNodeId)?.data.title : undefined}
+              blockTargetHit
+              onSelect={selectEdge}
+              showSubmitBadge={badgeIds.has(props.edge.id)}
+              badgeLabel={badgeIds.has(props.edge.id) ? nodesById.get(props.edge.fromNodeId)?.data.title : undefined}
             />
           )}
           resolveNodeSilhouetteVm={(node) => ({ kind: node.data.kind, label: node.data.title })}
