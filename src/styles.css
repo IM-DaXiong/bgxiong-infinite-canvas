@@ -67,16 +67,30 @@ html.ic-canvas-tile-grabbing [data-bgx-canvas] * {
   50% { transform: scale(1.06); }
 }
 
-.canvas-node-locate-flash {
+.canvas-node-locate-flash,
+[data-canvas-hover-highlight]:hover:not(:has([data-canvas-group-frame]))::after {
+  --canvas-node-highlight-stroke: calc(2px / var(--canvas-node-highlight-scale, 1));
   position: absolute;
   inset: 0;
   z-index: 2;
   box-sizing: border-box;
-  border: var(--canvas-locate-stroke) solid var(--canvas-reference-highlight, var(--accent));
+  border: var(--canvas-node-highlight-stroke) solid var(--canvas-reference-highlight, var(--accent));
   border-radius: inherit;
-  box-shadow: 0 0 calc(3 * var(--canvas-locate-stroke)) var(--canvas-reference-highlight, var(--accent));
+  box-shadow: 0 0 calc(3 * var(--canvas-node-highlight-stroke)) var(--canvas-reference-highlight, var(--accent));
   pointer-events: none;
-  animation: canvas-node-locate-pulse 800ms linear var(--canvas-locate-pulses) both;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-canvas-hover-highlight]:hover:not(:has([data-canvas-group-frame]))::after {
+    content: "";
+  }
+  [data-canvas-hover-highlight]:hover > .canvas-node-locate-flash {
+    visibility: hidden;
+  }
+}
+
+.canvas-node-locate-flash {
+  animation: canvas-node-locate-pulse 800ms linear 3 both;
 }
 
 @keyframes canvas-node-locate-pulse {

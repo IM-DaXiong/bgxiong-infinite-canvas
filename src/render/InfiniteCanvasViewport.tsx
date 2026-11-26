@@ -132,6 +132,7 @@ export function InfiniteCanvasViewport<T>({
   onSilhouetteNodeContextMenu,
 }: InfiniteCanvasViewportProps<T>) {
   const scale = Number.isFinite(viewport.scale) && viewport.scale > 0 ? viewport.scale : 1;
+  const highlightStyle = { '--canvas-node-highlight-scale': scale } as CSSProperties;
   // Far-zoom screenConstant anchors are fixed in world space and the motion layer is hidden.
   // The world transform and inherited stroke widths can change without rebuilding the paths.
   const useViewportStrokeWidths = Boolean(renderEdge && useViewportEdgeStrokeWidths && scale < CANVAS_NODE_SILHOUETTE_ENTER_SCALE);
@@ -229,6 +230,7 @@ export function InfiniteCanvasViewport<T>({
           top: renderContentBounds.minY,
           ...(resolveWorldLayerContainStyle()),
           ...edgeStrokeStyle,
+          ...highlightStyle,
         }}
       >
         <CanvasViewportScaleContext.Provider value={scale}>

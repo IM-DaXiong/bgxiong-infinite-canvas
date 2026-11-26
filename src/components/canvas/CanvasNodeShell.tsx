@@ -15,7 +15,7 @@ import { CANVAS_NODE_KIND_STYLES } from "./canvasNodeKind";
 import CanvasNodeKindIcon from "./CanvasNodeKindIcon";
 import CanvasNodeResetSizeHit from "./CanvasNodeResetSizeHit";
 import { resolveCanvasNodeChrome } from "../../canvas-chrome/resolveCanvasNodeChrome";
-import { CANVAS_NODE_SUBTLE_BORDER_SCREEN_PX } from "../../canvas-chrome/chromeBorderTokens";
+import { CANVAS_NODE_EMPHASIZED_BORDER_SCREEN_PX, CANVAS_NODE_SUBTLE_BORDER_SCREEN_PX } from "../../canvas-chrome/chromeBorderTokens";
 import { CANVAS_TILE_RESET_SIZE_POP } from "../../interaction/tileResetEvents";
 import { typographyRefs } from "../../canvas-chrome/typography";
 
@@ -97,12 +97,14 @@ export default function CanvasNodeShell({
     interaction: { isSelected, isHovered },
   });
   const compact = density === "compact";
-  const imageBody = kind === "image";
-  const railWidth = 3;
-  const stripInset = imageBody ? railWidth : undefined;
+  const flushBody = kind === "image" || kind === "video";
+  const railWidth = CANVAS_NODE_EMPHASIZED_BORDER_SCREEN_PX;
+  const borderWidth = CANVAS_NODE_SUBTLE_BORDER_SCREEN_PX;
+  const selectedInset = railWidth - borderWidth;
+  const borderColor = chrome.overlay.borderColor;
   const headerPad = compact ? "5px 8px 5px 5px" : "7px 10px 7px 6px";
   const metaPad = compact ? "4px 8px" : "6px 10px";
-  const bodyPad = imageBody ? 0 : compact ? "4px 6px" : "8px 10px";
+  const bodyPad = flushBody ? 0 : compact ? "4px 6px" : "8px 10px";
   const footerPad = compact ? "4px 8px" : "6px 10px";
   const popRootRef = useRef<HTMLDivElement>(null);
 
@@ -130,9 +132,9 @@ export default function CanvasNodeShell({
         height: "100%",
         position: "relative",
         borderRadius: 0,
-        borderWidth: CANVAS_NODE_SUBTLE_BORDER_SCREEN_PX,
+        borderWidth: `${borderWidth}px ${borderWidth}px ${borderWidth}px ${railWidth}px`,
         borderStyle: "solid",
-        borderColor: chrome.overlay.borderColor,
+        borderColor: `${borderColor} ${borderColor} ${borderColor} ${st.rail}`,
         backgroundColor: "var(--surface1)",
         boxSizing: "border-box",
         boxShadow: isSelected ? "0 6px 18px var(--shadow-sm)" : chrome.shell.boxShadow,
@@ -144,18 +146,6 @@ export default function CanvasNodeShell({
       }}
     >
       <div
-        aria-hidden
-        style={{
-          position: "absolute",
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: railWidth,
-          background: st.rail,
-          borderRadius: 0,
-        }}
-      />
-      <div
         style={{
           borderRadius: 0,
           overflow: "hidden",
@@ -163,13 +153,10 @@ export default function CanvasNodeShell({
           minHeight: 0,
           display: "flex",
           flexDirection: "column",
-          // Image bodies cover the rail so the preview can reach the outer border.
-          marginLeft: imageBody ? 0 : railWidth,
         }}
       >
         <div
           style={{
-            marginLeft: stripInset,
             padding: headerPad,
             borderBottom: "1px solid var(--border)",
             display: "flex",
@@ -233,7 +220,6 @@ export default function CanvasNodeShell({
         {metaStrip != null ? (
           <div
             style={{
-              marginLeft: stripInset,
               padding: metaPad,
               fontSize: typographyRefs.textSm,
               lineHeight: 1.4,
@@ -266,7 +252,6 @@ export default function CanvasNodeShell({
         {footer != null ? (
           <div
             style={{
-              marginLeft: stripInset,
               padding: footerPad,
               borderTop: "1px solid var(--border)",
               fontSize: typographyRefs.textSm,
@@ -284,6 +269,21 @@ export default function CanvasNodeShell({
           </div>
         ) : null}
       </div>
+      {isSelected ? (
+        <div
+          aria-hidden
+          data-canvas-selected-outline
+          style={{
+            position: "absolute",
+            inset: 0,
+            zIndex: 2,
+            pointerEvents: "none",
+            borderWidth: `${selectedInset}px ${selectedInset}px ${selectedInset}px 0`,
+            borderStyle: "solid",
+            borderColor,
+          }}
+        />
+      ) : null}
     </div>
   );
 }

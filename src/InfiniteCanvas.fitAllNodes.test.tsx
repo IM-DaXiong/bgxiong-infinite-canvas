@@ -41,16 +41,15 @@ describe("InfiniteCanvas fit all nodes", () => {
     vi.useRealTimers();
   });
 
-  it("shares the locate ring with pointer hover and preserves an active locate flash", () => {
+  it("leaves the locate animation independent of pointer hover", () => {
     const { container } = render(<InfiniteCanvas nodes={[{ ...nodes[0]!, x: 0, y: 0 }]} renderNode={() => null} />);
     const node = container.querySelector<HTMLElement>("[data-canvas-node][data-node-id=left]")!;
     fireEvent.pointerOver(node, { pointerType: "mouse" });
-    const hover = node.querySelector<HTMLElement>(".canvas-node-locate-flash");
-    expect(hover?.style.getPropertyValue("--canvas-locate-pulses")).toBe("1");
+    expect(node.hasAttribute("data-canvas-hover-highlight")).toBe(true);
+    expect(node.querySelector(".canvas-node-locate-flash")).toBeNull();
     flashCanvasNode(node, 2);
     const locate = node.querySelector<HTMLElement>(".canvas-node-locate-flash")!;
-    expect(locate.style.getPropertyValue("--canvas-locate-pulses")).toBe("3");
-    expect(locate.style.getPropertyValue("--canvas-locate-stroke")).toBe("1px");
+    expect(locate.style.getPropertyValue("--canvas-node-highlight-scale")).toBe("2");
     fireEvent.pointerOut(node, { pointerType: "mouse" });
     fireEvent.pointerOver(node, { pointerType: "mouse" });
     expect(node.querySelectorAll(".canvas-node-locate-flash")).toHaveLength(1);
@@ -59,14 +58,20 @@ describe("InfiniteCanvas fit all nodes", () => {
     expect(node.querySelector(".canvas-node-locate-flash")).toBeNull();
   });
 
-  it("retains the same border width when a media card becomes selected", () => {
-    const props = { kind: "image" as const, kindLabel: "Image", title: "Reference" };
+  it.each(["image", "video", "audio"] as const)("matches the selected %s outline to the left rail", (kind) => {
+    const props = { kind, kindLabel: kind, title: "Reference", children: <div data-preview /> };
     const { container, rerender } = render(<CanvasNodeCard {...props} isSelected={false} />);
     const card = container.firstElementChild as HTMLElement;
-    expect(card.style.borderWidth).toBe("1px");
+    expect(card.style.borderLeftWidth).toBe("3px");
+    expect(card.style.borderRightWidth).toBe("1px");
+    expect(card.querySelector("[data-canvas-selected-outline]")).toBeNull();
+    const body = card.querySelector("[data-preview]")?.parentElement;
+    expect(body?.style.padding).toBe(kind === "audio" ? "8px 10px" : "0px");
     rerender(<CanvasNodeCard {...props} isSelected />);
-    expect(card.style.borderWidth).toBe("1px");
-    expect(card.style.borderColor).toBe("var(--node-image)");
+    const outline = card.querySelector<HTMLElement>("[data-canvas-selected-outline]");
+    expect(outline?.style.borderWidth).toBe("2px 2px 2px 0px");
+    expect(card.style.borderLeftWidth).toBe("3px");
+    expect(card.style.borderRightWidth).toBe("1px");
   });
 
   it("animates all four outer edges into the host and commits once below the manual zoom floor", () => {
