@@ -54,7 +54,18 @@ export function createCanvasRootWheelTouchHandlers(
   // ===== wheel =====
   const wheelCoalescer = createWheelCoalescer({
     zoomAt: (ax, ay, factor, origin) => getRuntime().zoomAt(ax, ay, factor, origin, { source: "user", kind: "wheel" }),
-    panTo: (x, y) => getRuntime().panTo(x, y, "pan", { source: "user", kind: "wheel" }),
+    panTo: (x, y) => {
+      const runtime = getRuntime();
+      const before = runtime.panRef.current;
+      runtime.panTo(x, y, "pan", { source: "user", kind: "wheel" });
+      const drag = runtime.dragStateRef.current;
+      if (!drag) return;
+      const pointer = drag.lastPointer ?? { x: drag.startX, y: drag.startY };
+      const after = runtime.panRef.current;
+      drag.startX += after.x - before.x;
+      drag.startY += after.y - before.y;
+      runtime.processNodeDragPointerMove?.(pointer.x, pointer.y);
+    },
     flushNotify: () => getRuntime().flushNotify(),
     getOrigin: () => worldOriginFromRenderBounds(getRuntime()),
     getPan: () => getRuntime().panRef.current,

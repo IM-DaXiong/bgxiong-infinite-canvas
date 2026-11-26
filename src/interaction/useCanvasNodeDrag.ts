@@ -323,6 +323,7 @@ export function useCanvasNodeDrag<T>(params: UseCanvasNodeDragParams<T>): UseCan
     if (isResizeBlockingDrag()) return;
     const d = dragStateRef.current;
     if (!d) return;
+    d.lastPointer = { x: clientX, y: clientY };
     const screenDx = clientX - d.startX;
     const screenDy = clientY - d.startY;
     const screenDist = Math.sqrt(screenDx * screenDx + screenDy * screenDy);

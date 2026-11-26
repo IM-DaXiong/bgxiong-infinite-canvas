@@ -63,6 +63,46 @@ describe('IC Multi-Select Drag DOM Characterization', () => {
     expect(Math.hypot(dAx, dAy)).toBeGreaterThanOrEqual(8);
   });
 
+  it.each([0, 12])('keeps the group at the grab point through wheel pan with %i px of mouse travel', async (travel) => {
+    const commit = vi.fn();
+    const { container } = await renderControlledICReady({
+      initialNodes: [makeNode('a', 100, 100), makeNode('b', 160, 140)],
+      initialSelectedIds: new Set(['a', 'b']),
+      initialViewport: { panX: 0, panY: 0, scale: 2 },
+      onAllNodePositionsCommit: commit,
+    });
+    const a = getNodeEl(container, 'a');
+    const b = getNodeEl(container, 'b');
+    const before = [a, b].map(parseTranslate3d);
+    const pointer = { clientX: 200 + travel, clientY: 200 };
+    vi.useFakeTimers();
+    try {
+      fireEvent.mouseDown(a, { clientX: 200, clientY: 200, button: 0 });
+      if (travel) fireEvent.mouseMove(document, pointer);
+      fireEvent.wheel(a, { ...pointer, deltaX: 24, deltaY: -16, deltaMode: 0 });
+      act(() => { vi.advanceTimersByTime(40); });
+      for (const [i, node] of [a, b].entries()) {
+        expect(parseTranslate3d(node)).toEqual({ x: before[i].x + (24 + travel) / 2, y: before[i].y - 8 });
+      }
+      expect(commit).not.toHaveBeenCalled();
+      if (travel) {
+        pointer.clientX += 6;
+        fireEvent.mouseMove(document, pointer);
+      }
+      fireEvent.mouseUp(a, { ...pointer, button: 0 });
+      const dx = (pointer.clientX - 200 + 24) / 2;
+      expect(commit).toHaveBeenCalledTimes(1);
+      expect(commit).toHaveBeenCalledWith({
+        a: { x: 100 + dx, y: 92 },
+        b: { x: 160 + dx, y: 132 },
+      });
+      act(() => { vi.advanceTimersByTime(150); });
+      expect(commit).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('moves selected members inside a selected group without moving its frame', async () => {
     const onAllNodePositionsCommit = vi.fn();
     const { container } = await renderControlledICReady({

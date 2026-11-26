@@ -42,6 +42,8 @@ export interface PostCommitFreeze {
 /** 拖拽状态（mousedown → mouseup 生命周期） */
 export interface DragState {
   mediaBodyPress?: boolean;
+  lastPointer?: { x: number; y: number };
+  /** Screen-space drag origin, translated with the viewport during wheel pan. */
   startX: number;
   startY: number;
   originPos: { x: number; y: number };
