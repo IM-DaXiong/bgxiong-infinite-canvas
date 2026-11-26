@@ -42,7 +42,7 @@ describe("InfiniteCanvas fit all nodes", () => {
   });
 
   it("leaves the locate animation independent of pointer hover", () => {
-    const { container } = render(<InfiniteCanvas nodes={[{ ...nodes[0]!, x: 0, y: 0 }]} renderNode={() => null} />);
+    const { container } = render(<InfiniteCanvas edges={[]} nodes={[{ ...nodes[0]!, x: 0, y: 0 }]} renderNode={() => null} />);
     const node = container.querySelector<HTMLElement>("[data-canvas-node][data-node-id=left]")!;
     fireEvent.pointerOver(node, { pointerType: "mouse" });
     expect(node.hasAttribute("data-canvas-hover-highlight")).toBe(true);
@@ -76,7 +76,7 @@ describe("InfiniteCanvas fit all nodes", () => {
 
   it("animates all four outer edges into the host and commits once below the manual zoom floor", () => {
     const change = vi.fn();
-    const { container } = render(<InfiniteCanvas nodes={nodes} minScale={0.01} zoomHudFocusCanvasId="canvas"
+    const { container } = render(<InfiniteCanvas edges={[]} nodes={nodes} minScale={0.01} zoomHudFocusCanvasId="canvas"
       viewportScopeKey="project" onViewportChange={change} renderNode={() => null} />);
     change.mockClear();
 
@@ -111,7 +111,7 @@ describe("InfiniteCanvas fit all nodes", () => {
 
   it("centers the exact pointer location from the rendered geometry when the canvas shifts under the mouse", () => {
     const change = vi.fn();
-    const { container } = render(<InfiniteCanvas nodes={nodes} zoomHudFocusCanvasId="canvas"
+    const { container } = render(<InfiniteCanvas edges={[]} nodes={nodes} zoomHudFocusCanvasId="canvas"
       viewportScopeKey="project" onViewportChange={change} renderNode={() => null} />);
     act(() => {
       fit();
@@ -152,20 +152,20 @@ describe("InfiniteCanvas fit all nodes", () => {
   it("ignores an empty canvas and discards the animation when the viewport scope changes", () => {
     const change = vi.fn();
     const props = { zoomHudFocusCanvasId: "canvas", onViewportChange: change, renderNode: () => null };
-    const { rerender } = render(<InfiniteCanvas {...props} nodes={[]} viewportScopeKey="empty" />);
+    const { rerender } = render(<InfiniteCanvas edges={[]} {...props} nodes={[]} viewportScopeKey="empty" />);
     act(() => {
       fit();
       vi.advanceTimersByTime(320);
     });
     expect(change).not.toHaveBeenCalled();
 
-    rerender(<InfiniteCanvas {...props} nodes={nodes} viewportScopeKey="first" />);
+    rerender(<InfiniteCanvas edges={[]} {...props} nodes={nodes} viewportScopeKey="first" />);
     change.mockClear();
     act(() => {
       fit();
       vi.advanceTimersByTime(96);
     });
-    rerender(<InfiniteCanvas {...props} nodes={nodes} viewportScopeKey="second" />);
+    rerender(<InfiniteCanvas edges={[]} {...props} nodes={nodes} viewportScopeKey="second" />);
     act(() => vi.advanceTimersByTime(320));
     expect(change.mock.calls.some(([, meta]) => meta?.phase === "commit")).toBe(false);
   });

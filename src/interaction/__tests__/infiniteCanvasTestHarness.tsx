@@ -49,6 +49,7 @@ export const DEFAULT_VIEWPORT: CanvasViewport = { panX: 0, panY: 0, scale: 1 };
 /** 渲染 IC 的最小 props */
 export function makeTestProps(overrides: Partial<InfiniteCanvasProps> = {}): InfiniteCanvasProps {
   return {
+    edges: [],
     nodes: [],
     renderNode: ({ node }) => (
       <div data-canvas-node data-node-id={node.id} style={{ width: node.width, height: node.height }}>
@@ -107,6 +108,7 @@ export function ControlledInfiniteCanvas(
 
   return (
     <InfiniteCanvas
+      edges={[]}
       {...rest}
       nodes={nodes}
       renderNode={renderNode ?? defaultRenderNode}

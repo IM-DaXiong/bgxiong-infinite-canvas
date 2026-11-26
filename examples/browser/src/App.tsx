@@ -128,6 +128,7 @@ function Graph({ fixture, selectFixture, reset }: {
       resolveBodyPortLayout: (id) => nodesById.has(id)
         ? { acceptsInput: true, visibleCount: visibleCount(id), maxPorts: MAX_PORTS }
         : null,
+      selectEdgeById: setSelectedEdge,
       onConnect(intent, session) {
         const { fromNodeId, toNodeId, portIndex, detachedEdgeId } = intent;
         if (fromNodeId !== toNodeId && !session.edges.some((edge) =>

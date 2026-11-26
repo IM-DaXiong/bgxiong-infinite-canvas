@@ -163,6 +163,7 @@ describe('IC Drag DOM Characterization', () => {
       const [nodes, setNodes] = useState(syncNodes);
       return (
         <InfiniteCanvas
+          edges={[]}
           nodes={nodes}
           onNodePositionCommit={(id, x, y) => {
             onNodePositionCommit(id, x, y);

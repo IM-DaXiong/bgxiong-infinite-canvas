@@ -19,7 +19,7 @@ function Title(props: { nodeId: string; value: string; isSelected?: boolean }) {
   );
 }
 
-async function pressTab(target: EventTarget = document.body) {
+async function pressTab(target: Element = document.body) {
   await act(async () => {
     fireEvent.keyDown(target, { key: "Tab" });
     await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
