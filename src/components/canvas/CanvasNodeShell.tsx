@@ -96,9 +96,12 @@ export default function CanvasNodeShell({
     interaction: { isSelected, isHovered },
   });
   const compact = density === "compact";
+  const imageBody = kind === "image";
+  const railWidth = 3;
+  const stripInset = imageBody ? railWidth : undefined;
   const headerPad = compact ? "5px 8px 5px 5px" : "7px 10px 7px 6px";
   const metaPad = compact ? "4px 8px" : "6px 10px";
-  const bodyPad = compact ? "4px 6px" : "8px 10px";
+  const bodyPad = imageBody ? 0 : compact ? "4px 6px" : "8px 10px";
   const footerPad = compact ? "4px 8px" : "6px 10px";
   const popRootRef = useRef<HTMLDivElement>(null);
 
@@ -144,7 +147,7 @@ export default function CanvasNodeShell({
           left: 0,
           top: 0,
           bottom: 0,
-          width: 3,
+          width: railWidth,
           background: st.rail,
           borderRadius: 0,
         }}
@@ -157,12 +160,13 @@ export default function CanvasNodeShell({
           minHeight: 0,
           display: "flex",
           flexDirection: "column",
-          marginLeft: 3,
-          backgroundColor: "var(--surface1)",
+          // Image bodies cover the rail so the preview can reach the outer border.
+          marginLeft: imageBody ? 0 : railWidth,
         }}
       >
         <div
           style={{
+            marginLeft: stripInset,
             padding: headerPad,
             borderBottom: "1px solid var(--border)",
             display: "flex",
@@ -226,6 +230,7 @@ export default function CanvasNodeShell({
         {metaStrip != null ? (
           <div
             style={{
+              marginLeft: stripInset,
               padding: metaPad,
               fontSize: typographyRefs.textSm,
               lineHeight: 1.4,
@@ -258,6 +263,7 @@ export default function CanvasNodeShell({
         {footer != null ? (
           <div
             style={{
+              marginLeft: stripInset,
               padding: footerPad,
               borderTop: "1px solid var(--border)",
               fontSize: typographyRefs.textSm,
