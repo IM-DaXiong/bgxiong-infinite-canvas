@@ -2,7 +2,7 @@
 
 本文说明如何在本仓库中安装、校验 BGXiong Infinite Canvas，并运行浏览器演示。组件名 `InfiniteCanvas`、npm 包名 `@bgxiong/infinite-canvas` 以及仓库路径 `bgxiong-infinite-canvas` 保持不变。
 
-本包名为 `@bgxiong/infinite-canvas`。本仓库中的版本是 `0.1.0-rc.24`。包清单标记为 `private: true`。它尚未发布到 npm 公共源，本仓库目前也是私有的。获取途径为本仓库。项目源码许可证尚未确定。
+本包名为 `@bgxiong/infinite-canvas`。本仓库中的版本是 `0.1.0-rc.25`。包清单标记为 `private: true`。它尚未发布到 npm 公共源，本仓库目前也是私有的。获取途径为本仓库。项目源码许可证尚未确定。
 
 比格熊官网 [www.bgxiong.com](https://www.bgxiong.com)｜微信公众号：天途影像｜[比格熊开发治理 Skill](https://www.bgxiong.com/goods/9p65SRB2Sl)
 
@@ -50,7 +50,7 @@ npm run build
 
 `dist/` 不会提交进仓库。在打包或按包导出导入之前，必须先在本地构建。
 
-若要生成可安装的 tarball，文件名跟随 `package.json`（`bgxiong-infinite-canvas-0.1.0-rc.24.tgz`）：
+若要生成可安装的 tarball，文件名跟随 `package.json`（`bgxiong-infinite-canvas-0.1.0-rc.25.tgz`）：
 
 ```sh
 npm pack
@@ -162,7 +162,7 @@ npm run demo:preview
 
 ## 故障排除
 
-**对公共源执行 `npm install @bgxiong/infinite-canvas` 失败，或在 npm 上找不到这个包。** 该包为 `private: true`，并未发布到那里。请在本仓库构建并执行 `npm pack`，然后安装得到的 `0.1.0-rc.24` tarball。
+**对公共源执行 `npm install @bgxiong/infinite-canvas` 失败，或在 npm 上找不到这个包。** 该包为 `private: true`，并未发布到那里。请在本仓库构建并执行 `npm pack`，然后安装得到的 `0.1.0-rc.25` tarball。
 
 **`cd examples/browser && npm run dev` 失败，或示例无法解析 `@bgxiong/infinite-canvas`。** 请先在仓库根目录构建本库（`npm run build`），或使用已经会在安装并启动示例之前先构建的 `npm run demo`。示例依赖 `file:../..`，其包导出指向 `dist/`。
 
@@ -184,7 +184,7 @@ npm run demo:preview
 
 一次校验记录了：
 
-- 根目录 `npm run build` 成功（得到 `0.1.0-rc.24` 的库 `dist/`）。
+- 根目录 `npm run build` 成功（得到 `0.1.0-rc.25` 的库 `dist/`）。
 - 示例的 `typecheck`（`tsc --noEmit`）和 `npm run build` 成功。
 - 根目录 `npm test`（`vitest run`）报告 160 个测试通过。
 - 开发服务器和生产预览都有 HTTP 响应，静态资源可以加载。默认地址是 [http://127.0.0.1:3000/](http://127.0.0.1:3000/) 和 [http://127.0.0.1:4173/](http://127.0.0.1:4173/)。

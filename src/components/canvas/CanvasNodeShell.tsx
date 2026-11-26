@@ -15,6 +15,7 @@ import { CANVAS_NODE_KIND_STYLES } from "./canvasNodeKind";
 import CanvasNodeKindIcon from "./CanvasNodeKindIcon";
 import CanvasNodeResetSizeHit from "./CanvasNodeResetSizeHit";
 import { resolveCanvasNodeChrome } from "../../canvas-chrome/resolveCanvasNodeChrome";
+import { CANVAS_NODE_SUBTLE_BORDER_SCREEN_PX } from "../../canvas-chrome/chromeBorderTokens";
 import { CANVAS_TILE_RESET_SIZE_POP } from "../../interaction/tileResetEvents";
 import { typographyRefs } from "../../canvas-chrome/typography";
 
@@ -129,10 +130,12 @@ export default function CanvasNodeShell({
         height: "100%",
         position: "relative",
         borderRadius: 0,
-        border: chrome.shell.border,
+        borderWidth: CANVAS_NODE_SUBTLE_BORDER_SCREEN_PX,
+        borderStyle: "solid",
+        borderColor: chrome.overlay.borderColor,
         backgroundColor: "var(--surface1)",
         boxSizing: "border-box",
-        boxShadow: chrome.shell.boxShadow,
+        boxShadow: isSelected ? "0 6px 18px var(--shadow-sm)" : chrome.shell.boxShadow,
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",

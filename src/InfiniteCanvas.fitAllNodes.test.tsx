@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { InfiniteCanvas } from "./InfiniteCanvas";
 import { CONTENT_BOUNDS_PADDING } from "./constants";
 import { setCanvasHostServices } from "./core/hostServices";
+import { flashCanvasNode } from "./canvas-chrome/flashCanvasNode";
+import CanvasNodeCard from "./components/canvas/CanvasNodeShell";
 import type { CanvasViewport } from "./types";
 import { worldToScreen } from "./utils/canvasMath";
 
@@ -37,6 +39,34 @@ describe("InfiniteCanvas fit all nodes", () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     vi.useRealTimers();
+  });
+
+  it("shares the locate ring with pointer hover and preserves an active locate flash", () => {
+    const { container } = render(<InfiniteCanvas nodes={[{ ...nodes[0]!, x: 0, y: 0 }]} renderNode={() => null} />);
+    const node = container.querySelector<HTMLElement>("[data-canvas-node][data-node-id=left]")!;
+    fireEvent.pointerOver(node, { pointerType: "mouse" });
+    const hover = node.querySelector<HTMLElement>(".canvas-node-locate-flash");
+    expect(hover?.style.getPropertyValue("--canvas-locate-pulses")).toBe("1");
+    flashCanvasNode(node, 2);
+    const locate = node.querySelector<HTMLElement>(".canvas-node-locate-flash")!;
+    expect(locate.style.getPropertyValue("--canvas-locate-pulses")).toBe("3");
+    expect(locate.style.getPropertyValue("--canvas-locate-stroke")).toBe("1px");
+    fireEvent.pointerOut(node, { pointerType: "mouse" });
+    fireEvent.pointerOver(node, { pointerType: "mouse" });
+    expect(node.querySelectorAll(".canvas-node-locate-flash")).toHaveLength(1);
+    expect(node.querySelector(".canvas-node-locate-flash")).toBe(locate);
+    fireEvent.animationEnd(locate);
+    expect(node.querySelector(".canvas-node-locate-flash")).toBeNull();
+  });
+
+  it("retains the same border width when a media card becomes selected", () => {
+    const props = { kind: "image" as const, kindLabel: "Image", title: "Reference" };
+    const { container, rerender } = render(<CanvasNodeCard {...props} isSelected={false} />);
+    const card = container.firstElementChild as HTMLElement;
+    expect(card.style.borderWidth).toBe("1px");
+    rerender(<CanvasNodeCard {...props} isSelected />);
+    expect(card.style.borderWidth).toBe("1px");
+    expect(card.style.borderColor).toBe("var(--node-image)");
   });
 
   it("animates all four outer edges into the host and commits once below the manual zoom floor", () => {

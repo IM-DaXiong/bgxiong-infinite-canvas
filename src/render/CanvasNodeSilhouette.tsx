@@ -4,7 +4,6 @@
 
 import type { CSSProperties } from "react";
 import {
-  CANVAS_NODE_BOX_SELECTED_BORDER_SCREEN_PX,
   CANVAS_NODE_KIND_STYLES,
   canvasBorderWidthPx,
   canvasScreenPx,
@@ -29,11 +28,7 @@ export function CanvasNodeSilhouette({
   const st = CANVAS_NODE_KIND_STYLES[vm.kind];
   const micro = projectedCssMaxEdgePx < CANVAS_NODE_SILHOUETTE_MICRO_CSS_PX;
   const railW = micro ? 0 : canvasScreenPx(3, scale);
-  const borderW = isSelected
-    ? Math.min(2, canvasBorderWidthPx(CANVAS_NODE_BOX_SELECTED_BORDER_SCREEN_PX, scale))
-    : micro
-      ? Math.min(1, canvasBorderWidthPx(1, scale))
-      : canvasBorderWidthPx(1, scale);
+  const borderW = micro ? Math.min(1, canvasBorderWidthPx(1, scale)) : canvasBorderWidthPx(1, scale);
   const showLabel = !micro && projectedCssMaxEdgePx >= CANVAS_NODE_SILHOUETTE_LABEL_MIN_CSS_PX;
   const fontPx = canvasZoomCompensatedFontSize(11, scale, 9);
   const dotSize = canvasScreenPx(6, scale);
@@ -47,7 +42,6 @@ export function CanvasNodeSilhouette({
     overflow: "hidden",
     background: st.accentSoft,
     border: `${borderW}px solid ${isSelected ? st.accent : st.chipBorder}`,
-    boxShadow: isSelected ? st.accentGlow : undefined,
   };
 
   return (

@@ -66,8 +66,33 @@ html.ic-canvas-tile-grabbing [data-bgx-canvas] * {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.06); }
 }
+
+.canvas-node-locate-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  border: var(--canvas-locate-stroke) solid var(--canvas-reference-highlight, var(--accent));
+  border-radius: inherit;
+  box-shadow: 0 0 calc(3 * var(--canvas-locate-stroke)) var(--canvas-reference-highlight, var(--accent));
+  pointer-events: none;
+  animation: canvas-node-locate-pulse 800ms linear var(--canvas-locate-pulses) both;
+}
+
+@keyframes canvas-node-locate-pulse {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}
+
+@keyframes canvas-node-locate-steady {
+  from, to { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-bgx-canvas] .canvas-node-shell--size-pop {
     animation: none;
+  }
+  .canvas-node-locate-flash {
+    animation: canvas-node-locate-steady 800ms linear 1 both;
   }
 }

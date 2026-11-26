@@ -36,6 +36,7 @@ export {
 } from "./render/edgeLod";
 export { CanvasNodeBusyBusContext } from "./render/canvasNodeBusyBus";
 export { useCanvasViewportScale } from "./canvas-chrome/CanvasViewportScaleContext";
+export { flashCanvasNode } from "./canvas-chrome/flashCanvasNode";
 export { CanvasTileBorderResizeHandles } from "./canvas-chrome/CanvasTileBorderResizeHandles";
 export { default as CanvasNodeShell } from "./components/canvas/CanvasNodeShell";
 export { default as CanvasNodeEditableTitle } from "./components/canvas/CanvasNodeEditableTitle";

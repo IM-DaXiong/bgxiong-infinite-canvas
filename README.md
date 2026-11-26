@@ -4,7 +4,7 @@
 
 BGXiong Infinite Canvas（npm 包名 `@bgxiong/infinite-canvas`）是一套可缩放的 React 画布库，提供节点、选区、尺寸调整、端口和连线。宿主负责节点内容、连接规则、主题和持久化。本库不依赖桌面应用或数据库。
 
-本仓库中的当前版本是 `0.1.0-rc.24`。包为 ESM，带 TypeScript 声明，需要 React 与 React DOM 19.2.4 或兼容的 19.x。包清单仍标记为 `private: true`。获取途径为本仓库：[IM-DaXiong/bgxiong-infinite-canvas](https://github.com/IM-DaXiong/bgxiong-infinite-canvas)。项目源码许可证尚未确定。
+本仓库中的当前版本是 `0.1.0-rc.25`。包为 ESM，带 TypeScript 声明，需要 React 与 React DOM 19.2.4 或兼容的 19.x。包清单仍标记为 `private: true`。获取途径为本仓库：[IM-DaXiong/bgxiong-infinite-canvas](https://github.com/IM-DaXiong/bgxiong-infinite-canvas)。项目源码许可证尚未确定。
 
 ## 能做什么
 
@@ -85,7 +85,7 @@ npm pack
 在单独的 React 应用中安装该 tarball：
 
 ```sh
-npm install ./bgxiong-infinite-canvas-0.1.0-rc.24.tgz
+npm install ./bgxiong-infinite-canvas-0.1.0-rc.25.tgz
 ```
 
 引入默认 CSS，并给画布一个具有实际宽高的容器：

@@ -20,6 +20,7 @@ import {
 } from '../constants';
 import { CanvasNodeBusyBusContext } from './canvasNodeBusyBus';
 import { CanvasNodeSilhouette } from './CanvasNodeSilhouette';
+import { flashCanvasNode } from '../canvas-chrome/flashCanvasNode';
 import { CANVAS_NODE_SILHOUETTE_MICRO_CSS_PX, computeProjectedCssMaxEdgePx } from './canvasNodeDetailTier';
 
 /** 片段画布 inline video 瓦片：node.data.videoTilePreview 投影 SSOT */
@@ -190,6 +191,10 @@ function CanvasNodeShellInner<T>({
       data-canvas-size-animating={isSizeAnimating ? "true" : undefined}
       aria-selected={isSel}
       onContextMenu={onContextMenu}
+      onPointerEnter={placeholder || isDrag || isDragParticipant || isThisResizing || isMiddlePanning || isMarqueeActive ? undefined : (event) => {
+        if (event.pointerType !== "mouse" || event.currentTarget.querySelector("[data-canvas-group-frame]")) return;
+        flashCanvasNode(event.currentTarget, scale, "hover");
+      }}
       className={isDrag || isDragParticipant ? "ic-canvas-node--grabbing" : "ic-canvas-node--grab"}
       style={{
         position: 'absolute',
