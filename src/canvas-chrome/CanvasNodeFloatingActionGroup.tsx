@@ -30,7 +30,7 @@ export type CanvasFloatingActionGroupItem = {
   "aria-label"?: string;
   corner?: {
     icon: ReactNode;
-    sideAction?: { label: string; icon: ReactNode; onClick: (event: React.MouseEvent) => void };
+    sideAction?: { label: string; icon: ReactNode; feedback?: { label: string; icon: ReactNode }; onClick: (event: React.MouseEvent) => void };
   };
 };
 
@@ -65,6 +65,7 @@ export function CanvasNodeFloatingActionGroup({
   const hot = tileHovered;
   const cornerItem = items.find((it) => it.corner && it.enabled !== false);
 
+  const [feedback, setFeedback] = useState<{ id: string; label: string; icon: ReactNode } | null>(null);
   const [armed, setArmed] = useState(false);
   const dismissTimerRef = useRef<number | undefined>(undefined);
 
@@ -137,7 +138,7 @@ export function CanvasNodeFloatingActionGroup({
     <div
       data-canvas-ui="true"
       data-canvas-floating-action-group="true"
-      data-canvas-corner-actions={cornerItem ? (show ? "visible" : "idle") : undefined}
+      data-canvas-corner-actions={cornerItem ? (show || feedback ? "visible" : "idle") : undefined}
       data-canvas-corner-icons={cornerItem && (scale ?? 1) <= 0.3 ? "" : undefined}
       style={outerStyle}
       onPointerEnter={handleCtaPointerEnter}
@@ -208,7 +209,14 @@ export function CanvasNodeFloatingActionGroup({
           return (
             <div key={it.id} data-canvas-corner-trigger>
               {button}
-              {side && (
+              {feedback?.id === it.id ? (
+                <div data-canvas-corner-side data-canvas-corner-feedback>
+                  <span role="status" aria-label={feedback.label} onAnimationEnd={() => setFeedback(null)}>
+                    <span data-canvas-corner-label>{feedback.label}</span>
+                    <span data-canvas-corner-icon aria-hidden>{feedback.icon}</span>
+                  </span>
+                </div>
+              ) : side && (
                 <div data-canvas-corner-side>
                   <button
                     type="button"
@@ -217,6 +225,12 @@ export function CanvasNodeFloatingActionGroup({
                     onPointerDown={(event) => event.stopPropagation()}
                     onClick={(event) => {
                       event.stopPropagation();
+                      if (side.feedback) {
+                        setFeedback({ id: it.id, ...side.feedback });
+                        if (event.detail === 0) {
+                          event.currentTarget.closest("[data-canvas-corner-trigger]")?.querySelector("button")?.focus();
+                        }
+                      }
                       side.onClick(event);
                     }}
                   >

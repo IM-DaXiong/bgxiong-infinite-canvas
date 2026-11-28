@@ -134,7 +134,7 @@ html.ic-canvas-tile-grabbing [data-bgx-canvas] * {
   transition: visibility 0s 150ms;
 }
 
-[data-canvas-corner-side] button {
+[data-canvas-corner-side] :is(button, [role="status"]) {
   display: grid;
   place-items: center;
   min-width: 24px;
@@ -163,6 +163,19 @@ html.ic-canvas-tile-grabbing [data-bgx-canvas] * {
   transition: transform 320ms ease-out;
 }
 
+[data-canvas-corner-side][data-canvas-corner-feedback] {
+  visibility: visible;
+  pointer-events: none;
+}
+[data-canvas-corner-feedback] [role="status"] {
+  cursor: default;
+  animation: canvas-corner-feedback 500ms both;
+}
+@keyframes canvas-corner-feedback {
+  0%, 70% { transform: translateX(0); }
+  100% { transform: translateX(-100%); }
+}
+
 [data-canvas-corner-side] [data-canvas-corner-label] {
   writing-mode: vertical-rl;
   text-orientation: mixed;
@@ -178,6 +191,6 @@ html.ic-canvas-tile-grabbing [data-bgx-canvas] * {
   place-items: center;
 }
 
-[data-canvas-corner-icons] [data-canvas-corner-side] button {
+[data-canvas-corner-icons] [data-canvas-corner-side] :is(button, [role="status"]) {
   min-height: 34px;
 }

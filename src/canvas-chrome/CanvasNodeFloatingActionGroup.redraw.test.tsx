@@ -36,3 +36,22 @@ it("compensates zoom at the right edge and keeps reduced screen size below half"
     expect(layout.hitBridgeHeightWorldPx).toBe(0);
   }
 });
+
+it("acknowledges one activation and retracts after the host removes the action", () => {
+  const run = vi.fn();
+  const parent = { id: "open", kind: "image" as const, label: "工作台", onClick: vi.fn() };
+  const corner = { icon: "settings", sideAction: { label: "抽卡", icon: "dice", onClick: run,
+    feedback: { label: "已启动", icon: "check" } } };
+  const view = render(<CanvasNodeFloatingActionGroup tileHovered items={[{ ...parent, corner }]} />);
+  fireEvent.click(screen.getByRole("button", { name: "抽卡" }), { detail: 0 });
+  view.rerender(<CanvasNodeFloatingActionGroup tileHovered items={[{ ...parent, corner: { icon: "settings" } }]} />);
+  const status = screen.getByRole("status", { name: "已启动" });
+  fireEvent.click(status);
+  expect(run).toHaveBeenCalledOnce();
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "工作台" }));
+  fireEvent.animationEnd(status);
+  // jsdom may expose only the prefixed event to React.
+  fireEvent(status, new Event("webkitAnimationEnd", { bubbles: true }));
+  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.queryByRole("button", { name: "抽卡" })).toBeNull();
+});
