@@ -5,7 +5,7 @@
  * 定位 SSOT 仍走 resolveCanvasFloatingActionPlacement，组内用 flex 排布多钮。
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { CanvasNodeKind } from "../components/canvas/canvasNodeKind";
 import { typographyScreenPx } from "./typographyScreenPx";
 import {
@@ -28,6 +28,10 @@ export type CanvasFloatingActionGroupItem = {
   variant?: "pill" | "compact";
   onClick: (e: React.MouseEvent) => void;
   "aria-label"?: string;
+  corner?: {
+    icon: ReactNode;
+    sideAction?: { label: string; icon: ReactNode; onClick: (event: React.MouseEvent) => void };
+  };
 };
 
 export type CanvasNodeFloatingActionGroupProps = {
@@ -59,6 +63,7 @@ export function CanvasNodeFloatingActionGroup({
 }: CanvasNodeFloatingActionGroupProps) {
   const gateOpen = enabled && items.some((it) => it.enabled !== false);
   const hot = tileHovered;
+  const cornerItem = items.find((it) => it.corner && it.enabled !== false);
 
   const [armed, setArmed] = useState(false);
   const dismissTimerRef = useRef<number | undefined>(undefined);
@@ -105,7 +110,7 @@ export function CanvasNodeFloatingActionGroup({
     [hot, clearDismissTimer],
   );
 
-  if (!show) return null;
+  if (!show && (!enabled || !cornerItem)) return null;
 
   const { outerStyle, innerStyle, hitBridgeHeightWorldPx } = resolveCanvasFloatingActionPlacement({
     placement,
@@ -113,6 +118,7 @@ export function CanvasNodeFloatingActionGroup({
     gapScreenPx: gapFromTileScreenPx,
     rightScreenPx,
     scale,
+    flushCorner: Boolean(cornerItem),
   });
 
   const gapStyle: CSSProperties =
@@ -131,6 +137,8 @@ export function CanvasNodeFloatingActionGroup({
     <div
       data-canvas-ui="true"
       data-canvas-floating-action-group="true"
+      data-canvas-corner-actions={cornerItem ? (show ? "visible" : "idle") : undefined}
+      data-canvas-corner-icons={cornerItem && (scale ?? 1) <= 0.3 ? "" : undefined}
       style={outerStyle}
       onPointerEnter={handleCtaPointerEnter}
       onPointerLeave={handleCtaPointerLeave}
@@ -151,18 +159,18 @@ export function CanvasNodeFloatingActionGroup({
       {/* ═══════════════ 画布节点浮动操作按钮组 ═══════════════
           样式：innerStyle + gapStyle 控制布局和间距 */}
       <div style={{ ...innerStyle, ...gapStyle }}>
-        {items.map((it) => {
+        {(cornerItem ? [...items.filter((it) => it !== cornerItem), cornerItem] : items).map((it) => {
           /* 跳过禁用的按钮项 */
           if (it.enabled === false) return null;
           /* 根据按钮类型（kind）和色调（tone）解析样式 */
-          const fa = resolveCanvasFloatingActionButtonStyle(it.kind, it.tone ?? "accent");
+          const fa = resolveCanvasFloatingActionButtonStyle(it.kind, it.corner ? "workbench" : it.tone ?? "accent");
           /* 紧凑模式：更小的字号和内边距 */
           const isCompact = it.variant === "compact";
           const fontSize = isCompact
             ? typographyScreenPx.floatingActionCompact
             : typographyScreenPx.floatingAction;
           const padding = isCompact ? "2px 8px" : "3px 10px";
-          return (
+          const button = (
             /* 浮动操作按钮：原生 button
                功能：执行画布节点的快捷操作（如改镜号、生成视频、添加对话等）
                样式：由 resolveCanvasFloatingActionButtonStyle 动态解析
@@ -191,8 +199,33 @@ export function CanvasNodeFloatingActionGroup({
                 flexShrink: 0,
               }}
             >
-              {it.label}
+              <span data-canvas-corner-label={it.corner ? "" : undefined}>{it.label}</span>
+              {it.corner && <span data-canvas-corner-icon aria-hidden>{it.corner.icon}</span>}
             </button>
+          );
+          if (!it.corner) return button;
+          const side = it.corner.sideAction;
+          return (
+            <div key={it.id} data-canvas-corner-trigger>
+              {button}
+              {side && (
+                <div data-canvas-corner-side>
+                  <button
+                    type="button"
+                    aria-label={side.label}
+                    data-canvas-floating-action-item={`${it.id}:side`}
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      side.onClick(event);
+                    }}
+                  >
+                    <span data-canvas-corner-label>{side.label}</span>
+                    <span data-canvas-corner-icon aria-hidden>{side.icon}</span>
+                  </button>
+                </div>
+              )}
+            </div>
           );
         })}
       </div>

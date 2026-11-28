@@ -110,3 +110,74 @@ html.ic-canvas-tile-grabbing [data-bgx-canvas] * {
     animation: canvas-node-locate-steady 800ms linear 1 both;
   }
 }
+[data-canvas-corner-actions="idle"]:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-canvas-corner-actions="idle"]:not(:focus-within) button:not([data-canvas-corner-trigger] > button) {
+  visibility: hidden;
+}
+
+[data-canvas-corner-trigger] {
+  position: relative;
+  display: flex;
+}
+
+[data-canvas-corner-side] {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s 150ms;
+}
+
+[data-canvas-corner-side] button {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 48px;
+  padding: 3px;
+  border: 1px solid var(--node-dialogue, var(--accent));
+  border-radius: 0 2px 2px 0;
+  background: color-mix(in srgb, var(--surface2) 82%, var(--node-dialogue, var(--accent)));
+  color: var(--node-dialogue, var(--accent));
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transform: translateX(-100%);
+  transition: transform 150ms ease-in;
+}
+
+[data-canvas-corner-trigger]:is(:hover, :has(:focus-visible)) [data-canvas-corner-side] {
+  visibility: visible;
+  transition: visibility 0s;
+}
+
+[data-canvas-corner-trigger]:is(:hover, :has(:focus-visible)) [data-canvas-corner-side] button {
+  pointer-events: auto;
+  transform: translateX(0);
+  transition: transform 320ms ease-out;
+}
+
+[data-canvas-corner-side] [data-canvas-corner-label] {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+[data-canvas-corner-icon],
+[data-canvas-corner-icons] [data-canvas-corner-label] {
+  display: none;
+}
+
+[data-canvas-corner-icons] [data-canvas-corner-icon] {
+  display: grid;
+  place-items: center;
+}
+
+[data-canvas-corner-icons] [data-canvas-corner-side] button {
+  min-height: 34px;
+}

@@ -27,7 +27,7 @@ export function MediaNodeTileShell({ nodeId, kind, kindLabel, title, isSelected,
   const tileHovered = hovered || isSelected;
   return (
     <CanvasNodeTileRoot nodeId={nodeId} hovered={hovered} tileRootHandlers={tileRootHandlers} data-canvas-media-tile={["image", "video", "audio", "text"].includes(kind) || undefined} data-canvas-node data-node-id={nodeId}>
-      {actions.length > 1 ? (
+      {actions.length > 1 || actions.some((action) => action.corner) ? (
         <CanvasNodeFloatingActionGroup tileHovered={tileHovered} enabled scale={scale} items={actions} />
       ) : actions.length === 1 ? (
         <CanvasNodeFloatingAction kind={actions[0].kind} tileHovered={tileHovered} enabled={actions[0].enabled} label={actions[0].label} scale={scale} onClick={actions[0].onClick} />

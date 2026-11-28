@@ -29,6 +29,7 @@ export type ResolveCanvasFloatingActionPlacementInput = {
   /** 距右缘（屏幕 px） */
   rightScreenPx?: number;
   scale?: number;
+  flushCorner?: boolean;
 };
 
 export type CanvasFloatingActionPlacementResolved = {
@@ -47,8 +48,8 @@ export function resolveCanvasFloatingActionPlacement(
   input: ResolveCanvasFloatingActionPlacementInput,
 ): CanvasFloatingActionPlacementResolved {
   const placement = input.placement ?? "aboveTopRight";
-  const gapScreenPx = input.gapScreenPx ?? CANVAS_FLOATING_ACTION_GAP_SCREEN_PX;
-  const rightScreenPx = input.rightScreenPx ?? CANVAS_FLOATING_ACTION_RIGHT_SCREEN_PX;
+  const gapScreenPx = input.flushCorner ? 0 : input.gapScreenPx ?? CANVAS_FLOATING_ACTION_GAP_SCREEN_PX;
+  const rightScreenPx = input.flushCorner ? 0 : input.rightScreenPx ?? CANVAS_FLOATING_ACTION_RIGHT_SCREEN_PX;
   const anchorTopPx = input.anchorTopPx ?? 0;
   const insetTopScreenPx = input.insetTopScreenPx ?? CANVAS_FLOATING_ACTION_INSET_SCREEN_PX;
 
@@ -57,10 +58,11 @@ export function resolveCanvasFloatingActionPlacement(
       ? createCanvasChromeScale(input.scale)
       : null;
   const rightWorld = cs ? cs.sp(rightScreenPx) : rightScreenPx;
+  const factor = (cs?.inv ?? 1) * (input.flushCorner ? Math.min(1, 2 * (cs?.scale ?? 1)) : 1);
 
   const innerStyle: CSSProperties = {
     transformOrigin: "top right",
-    ...(cs && cs.scale !== 1 ? { transform: `scale(${cs.inv})` } : {}),
+    ...(factor !== 1 ? { transform: `scale(${factor})` } : {}),
   };
 
   if (placement === "insetTopRight") {
@@ -77,7 +79,6 @@ export function resolveCanvasFloatingActionPlacement(
   }
 
   const gapWorld = cs ? cs.sp(gapScreenPx) : gapScreenPx;
-  const inv = cs?.inv ?? 1;
 
   return {
     outerStyle: {
@@ -85,7 +86,7 @@ export function resolveCanvasFloatingActionPlacement(
       top: anchorTopPx,
       right: rightWorld,
       zIndex: 10,
-      transform: `translateY(calc(-100% * ${inv} - ${gapWorld}px))`,
+      transform: `translateY(calc(-100% * ${factor} - ${gapWorld}px))`,
       transformOrigin: "top right",
     },
     innerStyle,
