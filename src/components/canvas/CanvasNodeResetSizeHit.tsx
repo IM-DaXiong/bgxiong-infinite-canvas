@@ -45,18 +45,22 @@ export default function CanvasNodeResetSizeHit({
       title={title}
       style={{
         position: "relative",
-        flexShrink: 0,
+        flex: "0 1 auto",
         alignSelf: "stretch",
-        minWidth: 36,
+        minWidth: 0,
+        maxWidth: "100%",
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "flex-end",
         cursor: "grab",
         marginLeft: "auto",
+        overflow: "hidden",
+        boxSizing: "border-box",
+        paddingRight: 3,
       }}
     >
       {children != null ? (
-        <span style={{ pointerEvents: "none", display: "inline-flex", alignItems: "center" }}>
+        <span style={{ pointerEvents: "none", display: "block", minWidth: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {children}
         </span>
       ) : null}

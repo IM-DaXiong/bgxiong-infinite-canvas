@@ -145,16 +145,19 @@ export default function CanvasNodeShell({
         transformOrigin: "top left",
       }}
     >
-      <div
-        style={{
-          borderRadius: 0,
-          overflow: "hidden",
-          flex: 1,
-          minHeight: 0,
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
+        <div
+          style={{
+            borderRadius: 0,
+            overflow: "hidden",
+            flex: 1,
+            minHeight: 0,
+            minWidth: 0,
+            display: "flex",
+            flexDirection: "column",
+            boxSizing: "border-box",
+            paddingRight: 3,
+          }}
+        >
         <div
           style={{
             padding: headerPad,
@@ -162,6 +165,8 @@ export default function CanvasNodeShell({
             display: "flex",
             alignItems: "center",
             gap: 6,
+            minWidth: 0,
+            overflow: "hidden",
             background: st.headerBg,
           }}
         >
