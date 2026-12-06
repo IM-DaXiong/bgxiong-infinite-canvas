@@ -98,28 +98,7 @@ export function useCanvasViewportCommands(args: {
       animateViewportTo(animation, viewportToCenterWorldPoint(host.width, host.height, world.x, world.y, targetScale, worldOrigin));
       return;
     }
-    const nodes = nodesRef.current;
-    if (nodes.length > 0) {
-      let minX = Infinity;
-      let minY = Infinity;
-      let maxX = -Infinity;
-      let maxY = -Infinity;
-      for (const node of nodes) {
-        minX = Math.min(minX, node.x);
-        minY = Math.min(minY, node.y);
-        maxX = Math.max(maxX, node.x + node.width);
-        maxY = Math.max(maxY, node.y + node.height);
-      }
-      animateViewportTo(animation, viewportToCenterWorldPoint(
-        host.width,
-        host.height,
-        (minX + maxX) / 2,
-        (minY + maxY) / 2,
-        targetScale,
-        worldOrigin,
-      ));
-      return;
-    }
+    // The percent button keeps the world point under the current viewport center fixed.
     animateViewportZoomToScale({
       ...animation,
       targetScale: 1,

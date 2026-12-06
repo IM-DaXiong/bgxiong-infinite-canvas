@@ -6,7 +6,7 @@ import { setCanvasHostServices } from "./core/hostServices";
 import { flashCanvasNode } from "./canvas-chrome/flashCanvasNode";
 import CanvasNodeCard from "./components/canvas/CanvasNodeShell";
 import type { CanvasViewport } from "./types";
-import { worldToScreen } from "./utils/canvasMath";
+import { screenToWorld, worldToScreen } from "./utils/canvasMath";
 
 const nodes = [
   { id: "left", x: -100_000, y: 100, width: 120, height: 90, data: null },
@@ -149,18 +149,20 @@ describe("InfiniteCanvas fit all nodes", () => {
     expect(centered.y).toBeCloseTo(300);
   });
 
-  it("returns the percentage button to 100% around the host center", () => {
+  it("returns the percentage button to 100% around the current viewport center", () => {
     const change = vi.fn();
     const node = { id: "only", x: 0, y: 0, width: 200, height: 100, data: null };
-    const initial = { panX: 40, panY: 20, scale: 0.5 };
+    const initial = { panX: 40, panY: 20, scale: 4 };
     const { container } = render(<InfiniteCanvas edges={[]} nodes={[node]} initialViewport={initial}
       zoomHudFocusCanvasId="canvas" viewportScopeKey="project" onViewportChange={change} renderNode={() => null} />);
     const origin = { x: node.x - CONTENT_BOUNDS_PADDING, y: node.y - CONTENT_BOUNDS_PADDING };
+    const hostRect = new DOMRect(0, 0, 800, 600);
+    const centerWorld = screenToWorld(400, 300, hostRect, 0, 0, initial, origin);
     const nodeCenter = { x: node.x + node.width / 2, y: node.y + node.height / 2 };
     const host = container.querySelector<HTMLElement>("[data-ic-canvas-root]")!;
     const world = container.querySelector<HTMLElement>("[data-ic-world-layer]")!;
     expect(Number.parseFloat(getComputedStyle(world).width)).toBeGreaterThan(0);
-    vi.spyOn(host, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 800, 600));
+    vi.spyOn(host, "getBoundingClientRect").mockReturnValue(hostRect);
     const worldTopLeft = worldToScreen(origin.x, origin.y, initial, origin);
     vi.spyOn(world, "getBoundingClientRect").mockReturnValue(new DOMRect(
       worldTopLeft.x,
@@ -169,7 +171,7 @@ describe("InfiniteCanvas fit all nodes", () => {
       Number.parseFloat(world.style.height) * initial.scale,
     ));
     const button = container.querySelector<HTMLButtonElement>("[data-canvas-zoom-hud] button[title='100%']")!;
-    expect(button.textContent).toBe("50%");
+    expect(button.textContent).toBe("400%");
     change.mockClear();
     act(() => {
       fireEvent.click(button, { clientX: 760, clientY: 24 });
@@ -178,9 +180,11 @@ describe("InfiniteCanvas fit all nodes", () => {
     expect(change).toHaveBeenCalledOnce();
     const view: CanvasViewport = change.mock.calls[0]![0];
     expect(view.scale).toBe(1);
-    const centered = worldToScreen(nodeCenter.x, nodeCenter.y, view, origin);
+    const centered = worldToScreen(centerWorld.x, centerWorld.y, view, origin);
     expect(centered.x).toBeCloseTo(400);
     expect(centered.y).toBeCloseTo(300);
+    const nodeOnScreen = worldToScreen(nodeCenter.x, nodeCenter.y, view, origin);
+    expect(Math.hypot(nodeOnScreen.x - 400, nodeOnScreen.y - 300)).toBeGreaterThan(1);
   });
 
   it("ignores an empty canvas and discards the animation when the viewport scope changes", () => {
