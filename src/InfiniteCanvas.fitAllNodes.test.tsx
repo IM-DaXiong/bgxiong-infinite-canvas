@@ -156,10 +156,7 @@ describe("InfiniteCanvas fit all nodes", () => {
     const { container } = render(<InfiniteCanvas edges={[]} nodes={[node]} initialViewport={initial}
       zoomHudFocusCanvasId="canvas" viewportScopeKey="project" onViewportChange={change} renderNode={() => null} />);
     const origin = { x: node.x - CONTENT_BOUNDS_PADDING, y: node.y - CONTENT_BOUNDS_PADDING };
-    const centerWorld = {
-      x: (400 - initial.panX - origin.x * (1 - initial.scale)) / initial.scale,
-      y: (300 - initial.panY - origin.y * (1 - initial.scale)) / initial.scale,
-    };
+    const nodeCenter = { x: node.x + node.width / 2, y: node.y + node.height / 2 };
     const host = container.querySelector<HTMLElement>("[data-ic-canvas-root]")!;
     const world = container.querySelector<HTMLElement>("[data-ic-world-layer]")!;
     expect(Number.parseFloat(getComputedStyle(world).width)).toBeGreaterThan(0);
@@ -181,9 +178,9 @@ describe("InfiniteCanvas fit all nodes", () => {
     expect(change).toHaveBeenCalledOnce();
     const view: CanvasViewport = change.mock.calls[0]![0];
     expect(view.scale).toBe(1);
-    const stayed = worldToScreen(centerWorld.x, centerWorld.y, view, origin);
-    expect(stayed.x).toBeCloseTo(400);
-    expect(stayed.y).toBeCloseTo(300);
+    const centered = worldToScreen(nodeCenter.x, nodeCenter.y, view, origin);
+    expect(centered.x).toBeCloseTo(400);
+    expect(centered.y).toBeCloseTo(300);
   });
 
   it("ignores an empty canvas and discards the animation when the viewport scope changes", () => {

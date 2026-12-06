@@ -93,9 +93,31 @@ export function useCanvasViewportCommands(args: {
     const layer = worldLayerRef.current;
     const explicit = explicitClientPoint(point);
     const world = explicit && layer && readPointOnRenderedWorld(hostElement, layer, explicit);
+    const targetScale = Math.min(maxScale, Math.max(minScale, 1));
     if (world) {
-      const targetScale = Math.min(maxScale, Math.max(minScale, 1));
       animateViewportTo(animation, viewportToCenterWorldPoint(host.width, host.height, world.x, world.y, targetScale, worldOrigin));
+      return;
+    }
+    const nodes = nodesRef.current;
+    if (nodes.length > 0) {
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      for (const node of nodes) {
+        minX = Math.min(minX, node.x);
+        minY = Math.min(minY, node.y);
+        maxX = Math.max(maxX, node.x + node.width);
+        maxY = Math.max(maxY, node.y + node.height);
+      }
+      animateViewportTo(animation, viewportToCenterWorldPoint(
+        host.width,
+        host.height,
+        (minX + maxX) / 2,
+        (minY + maxY) / 2,
+        targetScale,
+        worldOrigin,
+      ));
       return;
     }
     animateViewportZoomToScale({
