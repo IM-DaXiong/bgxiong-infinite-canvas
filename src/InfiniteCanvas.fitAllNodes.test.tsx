@@ -149,6 +149,43 @@ describe("InfiniteCanvas fit all nodes", () => {
     expect(centered.y).toBeCloseTo(300);
   });
 
+  it("returns the percentage button to 100% around the host center", () => {
+    const change = vi.fn();
+    const node = { id: "only", x: 0, y: 0, width: 200, height: 100, data: null };
+    const initial = { panX: 40, panY: 20, scale: 0.5 };
+    const { container } = render(<InfiniteCanvas edges={[]} nodes={[node]} initialViewport={initial}
+      zoomHudFocusCanvasId="canvas" viewportScopeKey="project" onViewportChange={change} renderNode={() => null} />);
+    const origin = { x: node.x - CONTENT_BOUNDS_PADDING, y: node.y - CONTENT_BOUNDS_PADDING };
+    const centerWorld = {
+      x: (400 - initial.panX - origin.x * (1 - initial.scale)) / initial.scale,
+      y: (300 - initial.panY - origin.y * (1 - initial.scale)) / initial.scale,
+    };
+    const host = container.querySelector<HTMLElement>("[data-ic-canvas-root]")!;
+    const world = container.querySelector<HTMLElement>("[data-ic-world-layer]")!;
+    expect(Number.parseFloat(getComputedStyle(world).width)).toBeGreaterThan(0);
+    vi.spyOn(host, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 800, 600));
+    const worldTopLeft = worldToScreen(origin.x, origin.y, initial, origin);
+    vi.spyOn(world, "getBoundingClientRect").mockReturnValue(new DOMRect(
+      worldTopLeft.x,
+      worldTopLeft.y,
+      Number.parseFloat(world.style.width) * initial.scale,
+      Number.parseFloat(world.style.height) * initial.scale,
+    ));
+    const button = container.querySelector<HTMLButtonElement>("[data-canvas-zoom-hud] button[title='100%']")!;
+    expect(button.textContent).toBe("50%");
+    change.mockClear();
+    act(() => {
+      fireEvent.click(button, { clientX: 760, clientY: 24 });
+      vi.advanceTimersByTime(320);
+    });
+    expect(change).toHaveBeenCalledOnce();
+    const view: CanvasViewport = change.mock.calls[0]![0];
+    expect(view.scale).toBe(1);
+    const stayed = worldToScreen(centerWorld.x, centerWorld.y, view, origin);
+    expect(stayed.x).toBeCloseTo(400);
+    expect(stayed.y).toBeCloseTo(300);
+  });
+
   it("ignores an empty canvas and discards the animation when the viewport scope changes", () => {
     const change = vi.fn();
     const props = { zoomHudFocusCanvasId: "canvas", onViewportChange: change, renderNode: () => null };

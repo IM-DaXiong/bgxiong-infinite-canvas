@@ -13,6 +13,14 @@ import type { ContentBounds } from "./types";
 
 type CanvasClientPoint = { clientX: number; clientY: number };
 
+function explicitClientPoint(point: CanvasClientPoint | undefined): CanvasClientPoint | null {
+  if (!point || typeof point !== "object") return null;
+  // A percent-button click is a UI event at the top-right. It is not a canvas anchor.
+  if ("nativeEvent" in point || "currentTarget" in point || "preventDefault" in point) return null;
+  if (!Number.isFinite(point.clientX) || !Number.isFinite(point.clientY)) return null;
+  return point;
+}
+
 function readPointOnRenderedWorld(host: HTMLElement, layer: HTMLElement, point: CanvasClientPoint) {
   const { clientX, clientY } = point;
   const hostRect = host.getBoundingClientRect();
@@ -83,7 +91,8 @@ export function useCanvasViewportCommands(args: {
     const host = getHostSize();
     if (!hostElement || !host || host.width <= 0 || host.height <= 0) return;
     const layer = worldLayerRef.current;
-    const world = point && layer && readPointOnRenderedWorld(hostElement, layer, point);
+    const explicit = explicitClientPoint(point);
+    const world = explicit && layer && readPointOnRenderedWorld(hostElement, layer, explicit);
     if (world) {
       const targetScale = Math.min(maxScale, Math.max(minScale, 1));
       animateViewportTo(animation, viewportToCenterWorldPoint(host.width, host.height, world.x, world.y, targetScale, worldOrigin));

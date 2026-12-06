@@ -297,7 +297,7 @@ export function CanvasZoomHud({
       {/* 百分比 → 100% */}
       <button
         type="button"
-        onClick={doZoomTo100}
+        onClick={() => doZoomTo100?.()}
         disabled={at100 || !doZoomTo100}
         title="100%"
         style={{
