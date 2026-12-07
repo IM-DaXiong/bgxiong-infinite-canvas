@@ -6,9 +6,9 @@ BGXiong Infinite Canvas（npm 包名 `@bgxiong/infinite-canvas`）是一套面�
 
 当节点和连线变多时，如果把整张图都挂进 DOM，并在每次平移、缩放时完整绘制细节，交互会迅速变重。本库的默认路径是：只挂载视口附近的节点，远距缩放时降低节点与连线的细节，并把密集的滚轮事件合并到同一帧处理。仓库内演示提供了 1,000 个节点、800 条连线的密图夹具，用来观察这条路径；本仓库没有公布帧率或对比基准，下文只说明已经实现、可以在源码和测试里核对的机制。
 
-A zoomable React canvas with viewport-windowed mounting, a quadtree spatial index, far-zoom silhouettes, and frame-coalesced wheel input. The host owns graph data, rendering, and persistence. This package is still private, and the source license has not been decided yet.
+A zoomable React canvas with viewport-windowed mounting, a quadtree spatial index, far-zoom silhouettes, and frame-coalesced wheel input. The host owns graph data, rendering, and persistence. The source license has not been decided yet. The npm package remains `private` and is not published to the public registry.
 
-本仓库中的当前版本是 `0.1.0-rc.28`。包为 ESM，带 TypeScript 声明，需要 React 与 React DOM 19.2.4 或兼容的 19.x。包清单仍标记为 `private: true`。获取途径为本仓库：[IM-DaXiong/bgxiong-infinite-canvas](https://github.com/IM-DaXiong/bgxiong-infinite-canvas)。项目源码许可证尚未确定。
+本仓库中的当前版本是 `0.1.0-rc.35`。包为 ESM，带 TypeScript 声明，需要 React 与 React DOM 19.2.4 或兼容的 19.x。包清单仍标记为 `private: true`，尚未发布到 npm 公共源。源码获取途径为本仓库：[IM-DaXiong/bgxiong-infinite-canvas](https://github.com/IM-DaXiong/bgxiong-infinite-canvas)。项目源码许可证尚未确定。
 
 ## 性能与算法
 
@@ -127,7 +127,7 @@ npm pack
 在单独的 React 应用中安装该 tarball：
 
 ```sh
-npm install ./bgxiong-infinite-canvas-0.1.0-rc.28.tgz
+npm install ./bgxiong-infinite-canvas-0.1.0-rc.35.tgz
 ```
 
 引入默认 CSS，并给画布一个具有实际宽高的容器：
@@ -138,5 +138,11 @@ import "@bgxiong/infinite-canvas/styles.css";
 ```
 
 受控视口更新、渲染回调、端口手势和图谱提交，见[集成指南](docs/integration-guide.md)和[仓库内示例宿主](examples/browser/src/App.tsx)。`.bgx-canvas-theme` 包装器提供默认主题；宿主也可以提供自己的 CSS 变量。本包没有持久化后端。
+
+## 许可
+
+项目源码许可证尚未确定。第三方组件声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+## 关于比格熊
 
 比格熊官网 [www.bgxiong.com](https://www.bgxiong.com)｜微信公众号：天途影像｜[比格熊开发治理 Skill](https://www.bgxiong.com/goods/9p65SRB2Sl)
