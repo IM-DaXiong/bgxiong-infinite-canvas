@@ -4,7 +4,7 @@
 
 本文说明如何在本仓库中安装、校验 BGXiong Infinite Canvas，并运行浏览器演示。组件名 `InfiniteCanvas`、npm 包名 `@bgxiong/infinite-canvas` 以及仓库路径 `bgxiong-infinite-canvas` 保持不变。
 
-本包名为 `@bgxiong/infinite-canvas`。本仓库中的版本是 `0.1.0-rc.35`。包清单仍标记为 `private: true`，尚未发布到 npm 公共源。源码获取途径为本仓库。项目源码许可证尚未确定。
+本包名为 `@bgxiong/infinite-canvas`。本仓库中的版本是 `0.1.0-rc.35`。包清单仍标记为 `private: true`，尚未发布到 npm 公共源。源码获取途径为本仓库。源码许可见 [LICENSE](../LICENSE)。
 
 ## 环境要求
 
@@ -190,6 +190,10 @@ npm run demo:preview
 - 开发服务器和生产预览都有 HTTP 响应，静态资源可以加载。默认地址是 [http://127.0.0.1:3000/](http://127.0.0.1:3000/) 和 [http://127.0.0.1:4173/](http://127.0.0.1:4173/)。
 
 那次校验**没有**包含在浏览器里逐项走过视觉交互。根目录 `npm run typecheck` 仍然会失败，因为 `tsconfig.json` 纳入的既有测试缺少诸如 `edges` 的类型。不要把一次绿色的根目录类型检查当作当前保证。
+
+## 许可
+
+本仓采用自定义许可：允许个人使用，也可在自有项目和产品中商用；禁止将本仓库内容原样或改造后作为独立商业产品、付费包、付费镜像或付费画布库出售。完整条款见 [LICENSE](../LICENSE)。
 
 ## 关于比格熊
 

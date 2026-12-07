@@ -7,7 +7,7 @@
 本仓库源码和 `package.json` 描述的是
 `@bgxiong/infinite-canvas@0.1.0-rc.28`。该包为 ESM，导出
 `.`（JavaScript 与 TypeScript 声明）以及 `./styles.css`。
-清单仍标记为 `private: true`，项目许可证尚未确定。本仓库目前是私有的；除非权利人另行授权，否则不要更改其可见性，也不要执行 `npm publish`。
+清单仍标记为 `private: true`。项目许可见 [LICENSE](LICENSE)。本仓库目前是私有的；除非权利人另行授权，否则不要更改其可见性，也不要执行 `npm publish`。
 
 本仓库目前仅有 Git 标签 `v0.1.0-rc.4`。该标签是历史冻结候选，不能代表当前源码。请从本仓库构建并打包，而不要把较旧的 GitHub Release 当作当前包装。
 
@@ -41,7 +41,7 @@ tar -tf $pack
 
 若要干净地试用仓库内示例，请使用没有 `node_modules` 的检出，并在仓库根目录执行 `npm ci`，然后执行 `npm run demo`。若要避免复用日常 npm 缓存，可以传入 `npm ci --cache <new-empty-cache-directory>`。
 
-npm tarball 应只包含清单、发行输出和 README（以及一旦成为包装一部分的许可证与声明文件）。不要把依赖目录、source map、用户数据和内部回执放进发行资产。
+npm tarball 应只包含清单、发行输出、README、[LICENSE](LICENSE) 和 [第三方声明](THIRD_PARTY_NOTICES.md)（及其许可文本）。不要把依赖目录、source map、用户数据和内部回执放进发行资产。
 
 ## 历史冻结候选（v0.1.0-rc.4）
 
@@ -58,7 +58,7 @@ npm tarball 应只包含清单、发行输出和 README（以及一旦成为包�
 
 ## 未来公开发行条件
 
-1. 记录权利人的项目许可证、版权声明和获准的文件范围。独立源码在本仓库维护。
-2. 在源码和包装中同时包含项目 `LICENSE`、[第三方声明](THIRD_PARTY_NOTICES.md) 及其许可文本。当前包装仍声明 `private: true`，也尚未附带项目许可证文件。请用新的包装版本承载这些元数据；若发行包含向 npm 发布，只在获得授权后，再在该新版本中设置合适的包装可见性。
+1. 项目许可已记录在根目录 [LICENSE](LICENSE)，版权声明为 Copyright (c) 2026 BGXiong / 比格熊（天途影像）。独立源码在本仓库维护。第三方组件声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+2. 在源码和包装中同时包含项目 `LICENSE`、[第三方声明](THIRD_PARTY_NOTICES.md) 及其许可文本。当前包装仍声明 `private: true`。打新的包装版本时应把这些文件放进 tarball；若发行包含向 npm 发布，只在获得授权后，再在该新版本中设置合适的包装可见性。
 3. 发布带版本的源码、完整的 npm tarball、带锁文件的浏览器示例归档，以及 SHA-256 文件。npm tarball 应只包含清单、发行输出、README，以及许可证或声明材料。仓库内示例当前在库构建之后依赖 `file:../..`，而不是 vendor tarball；若要制作公开的示例归档，请写明该归档应如何安装。
 4. 在没有仓库或 npm 缓存的全新目录中，不借助私有凭据获取公开资产，校验其校验和，完成安装、构建并运行示例后，再记录消费者版本变更。

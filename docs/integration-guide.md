@@ -4,7 +4,7 @@
 
 本文说明如何把 BGXiong Infinite Canvas 嵌入你自己的 React 宿主。组件名 `InfiniteCanvas`、npm 包名 `@bgxiong/infinite-canvas` 以及仓库路径保持不变。公开 API 片段以当前的 `src/index.ts` 和 `src/types.ts` 为准。
 
-该包为 `private: true`，尚未发布到 npm 公共源。请从本仓库打包出的 tarball 安装。项目源码许可证尚未确定。
+该包为 `private: true`，尚未发布到 npm 公共源。请从本仓库打包出的 tarball 安装。源码许可见 [LICENSE](../LICENSE)。
 
 ## 库负责什么，宿主负责什么
 
@@ -252,6 +252,10 @@ const link = useCanvasLinkGesture({ edges, interaction, adapter });
 仓库内示例是集成参考。它依赖 `"@bgxiong/infinite-canvas": "file:../.."`。在仓库根目录执行 `npm ci` 之后，`npm run demo` 会构建本库并启动示例（默认 [http://127.0.0.1:3000/](http://127.0.0.1:3000/)）。**单独的**应用应安装打包出的 `0.1.0-rc.35` tarball，而不是 vendor tarball，也不是公共 npm 源。完整的启动、预览、夹具和内存状态说明见[入门指南](getting-started.md)。
 
 对本仓库的一次校验记录了：库构建成功、示例 typecheck 与 build 成功、根目录 160 个测试通过，以及开发服务器和生产预览的 HTTP 响应、静态资源可加载。那次校验没有包含在浏览器里逐项走过视觉交互。根目录 `npm run typecheck` 仍然会因为既有测试缺少诸如 `edges` 的类型而失败。
+
+## 许可
+
+本仓采用自定义许可：允许个人使用，也可在自有项目和产品中商用；禁止将本仓库内容原样或改造后作为独立商业产品、付费包、付费镜像或付费画布库出售。完整条款见 [LICENSE](../LICENSE)。
 
 ## 关于比格熊
 
