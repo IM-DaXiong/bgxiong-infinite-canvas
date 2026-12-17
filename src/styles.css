@@ -109,6 +109,10 @@ html.ic-canvas-tile-grabbing [data-bgx-canvas] * {
   .canvas-node-locate-flash {
     animation: canvas-node-locate-steady 800ms linear 1 both;
   }
+  [data-canvas-input-port-cluster] [data-canvas-input-port="true"],
+  [data-canvas-input-port-cluster-trigger="true"] {
+    transition: none !important;
+  }
 }
 [data-canvas-corner-actions="idle"]:not(:focus-within) {
   opacity: 0;

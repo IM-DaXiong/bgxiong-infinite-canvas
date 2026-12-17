@@ -47,7 +47,14 @@ export { CanvasBezierEdge } from "./components/canvas-connector/CanvasBezierEdge
 export type { CanvasBezierEdgeProps } from "./components/canvas-connector/CanvasBezierEdge";
 export { CanvasLinkDragPreview } from "./components/canvas-connector/CanvasLinkDragPreview";
 export { CanvasNodeInputPorts } from "./components/canvas-connector/CanvasNodeInputPorts";
+export type { CanvasNodeInputPortsProps } from "./components/canvas-connector/CanvasNodeInputPorts";
 export { CanvasNodeOutputPort } from "./components/canvas-connector/CanvasNodeOutputPort";
+export { INPUT_PORT_CLUSTER_MIN_COUNT } from "./domain/canvas-connector/visual/tokens";
+export type {
+  PortVisualStore,
+  PortVisualSnapshot,
+  PortHoverPort,
+} from "./domain/canvas-connector/portVisualStore";
 export { computeEdgeScreenBezier } from "./domain/canvas-connector/geometry/computeEdgeScreenBezier";
 export { inputPortWorldY, clampPortIndex } from "./domain/canvas-connector/geometry/portDistribution";
 export type { CanvasConnectorProfile, PortEdgeDto as CanvasPortEdge } from "./domain/canvas-connector/types";

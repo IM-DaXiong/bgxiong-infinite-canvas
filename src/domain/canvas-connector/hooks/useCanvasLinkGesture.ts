@@ -147,6 +147,7 @@ export function useCanvasLinkGesture({
   const linkDragRef = useRef(linkDrag);
   const connectFromNodeIdRef = useRef<string | null>(null);
   const hoverInputPortRef = useRef<{ nodeId: string; portIndex: number } | null>(null);
+  const hoverNodeIdRef = useRef<string | null>(null);
   const occupiedPress = useRef<{
     pointerId: number; x: number; y: number; drag: CanvasLinkDragState;
   } | null>(null);
@@ -167,7 +168,8 @@ export function useCanvasLinkGesture({
   useEffect(() => { portVisualStore.setHover(hoverInputPort); }, [hoverInputPort, portVisualStore]);
   useEffect(() => {
     portVisualStore.setDetachedEdgeId(linkDrag?.detachedEdgeId ?? null);
-  }, [linkDrag?.detachedEdgeId, portVisualStore]);
+    portVisualStore.setDetachedToNodeId?.(linkDrag?.detachedToNodeId ?? null);
+  }, [linkDrag?.detachedEdgeId, linkDrag?.detachedToNodeId, portVisualStore]);
   /** SP042：提交中的落点占口；新边集到达即清空（后端 CAS 最终裁决） */
   const reservationsRef = useRef(new InputPortReservations());
   useEffect(() => {
@@ -215,6 +217,11 @@ export function useCanvasLinkGesture({
     },
     [disabled, disconnectDisabled, adapter],
   );
+
+  const isConnectBlockedRef = useRef(isConnectBlocked);
+  isConnectBlockedRef.current = isConnectBlocked;
+  const isDisconnectBlockedRef = useRef(isDisconnectBlocked);
+  isDisconnectBlockedRef.current = isDisconnectBlocked;
 
   const connectToInputPort = useCallback(
     (fromNodeId: string, toNodeId: string, portIndex: number, detachedEdgeId?: string) => {
@@ -348,19 +355,34 @@ export function useCanvasLinkGesture({
   // ── 全局指针监听 ──
 
   useEffect(() => {
-    const hoverTargetAt = (clientX: number, clientY: number) => {
+    const hoverTargetAt = (clientX: number, clientY: number, active: CanvasLinkDragState): {
+      port: { nodeId: string; portIndex: number } | null;
+      connectableNodeId: string | null;
+    } => {
+      const isDetach = !!active.detachedEdgeId;
+      const blockedFor = (nodeId: string) =>
+        isDetach ? isDisconnectBlockedRef.current(nodeId) : isConnectBlockedRef.current(nodeId);
+
       const port = resolvePortTargetFromPointer(clientX, clientY);
-      if (port) return port;
+      if (port) {
+        const connectableNodeId =
+          port.nodeId !== active.fromNodeId && !blockedFor(port.nodeId) ? port.nodeId : null;
+        return { port, connectableNodeId };
+      }
       const nodeId = canvasNodeIdAtPoint(clientX, clientY);
-      if (!nodeId) return null;
+      if (!nodeId) return { port: null, connectableNodeId: null };
       const published = resolveBodyPortLayoutRef.current(nodeId);
+      const connectableNodeId =
+        nodeId !== active.fromNodeId && !!published?.acceptsInput && !blockedFor(nodeId)
+          ? nodeId
+          : null;
       const occupied = [
-        ...occupiedInputPortIndices(edgesRef.current, nodeId, linkDragRef.current?.detachedEdgeId),
+        ...occupiedInputPortIndices(edgesRef.current, nodeId, active.detachedEdgeId),
         ...reservationsRef.current.of(nodeId),
       ];
       const drop = resolveNodeBodyInputPort(published, occupied);
-      if (drop.status !== "port") return null;
-      return { nodeId, portIndex: drop.portIndex };
+      if (drop.status !== "port") return { port: null, connectableNodeId };
+      return { port: { nodeId, portIndex: drop.portIndex }, connectableNodeId };
     };
 
     const onMove = (ev: PointerEvent) => {
@@ -383,7 +405,7 @@ export function useCanvasLinkGesture({
       // Hover the exact port, or the empty port a tile-body drop would use.
       // setState only when that identity changes (INV-LINK-DRAG-RENDER-02).
       try {
-        const next = hoverTargetAt(ev.clientX, ev.clientY);
+        const { port: next, connectableNodeId } = hoverTargetAt(ev.clientX, ev.clientY, active);
         const prev = hoverInputPortRef.current;
         if (!next) {
           if (prev) {
@@ -393,6 +415,10 @@ export function useCanvasLinkGesture({
         } else if (!prev || prev.nodeId !== next.nodeId || prev.portIndex !== next.portIndex) {
           hoverInputPortRef.current = next;
           setHoverInputPort(next);
+        }
+        if (hoverNodeIdRef.current !== connectableNodeId) {
+          hoverNodeIdRef.current = connectableNodeId;
+          portVisualStore.setHoverNode?.(connectableNodeId);
         }
       } catch { /* ignore */ }
 
@@ -430,6 +456,10 @@ export function useCanvasLinkGesture({
       if (!active) return;
       linkDragRef.current = null;
       hoverInputPortRef.current = null;
+      if (hoverNodeIdRef.current !== null) {
+        hoverNodeIdRef.current = null;
+        portVisualStore.setHoverNode?.(null);
+      }
       setLinkDrag(null);
       setHoverInputPort(null);
       if (active.detachedEdgeId || ev.type === "pointercancel") {

@@ -11,7 +11,7 @@
  * INV-LINK-UI-04：DOM 契约唯一。
  */
 
-import React, { useCallback, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PortVisualStore } from "../../domain/canvas-connector/portVisualStore";
 import {
   DATA_ATTR_PORT,
@@ -19,9 +19,18 @@ import {
   DATA_ATTR_NODE_ID,
   DATA_ATTR_PORT_INDEX,
   DATA_ATTR_PORT_ENABLED,
+  INPUT_PORT_CLUSTER_MIN_COUNT,
+  INPUT_PORT_CLUSTER_LEAVE_DELAY_MS,
+  inputPortCenterOffsetY,
+  type PortLayoutRegion,
+  type PortSizingMode,
 } from "../../domain/canvas-connector/index";
-import { getInputPortStyle, type PortInteractionVisual } from "./portVisualState";
-import type { PortSizingMode } from "../../domain/canvas-connector/index";
+import {
+  getInputPortClusterStyles,
+  getInputPortSingleRingStyle,
+  getInputPortStyle,
+  type PortInteractionVisual,
+} from "./portVisualState";
 
 export type CanvasNodeInputPortsProps = {
   nodeId: string;
@@ -47,6 +56,8 @@ export type CanvasNodeInputPortsProps = {
   /** InfiniteCanvas viewport.scale；端口屏幕尺寸恒定 */
   viewportScale?: number;
   portSizingMode?: PortSizingMode;
+  /** 达到该端口数及以上时启用闲置集合收拢（默认 3，即超过 2 个端口） */
+  collapseThreshold?: number;
 };
 
 function CanvasNodeInputPortButton({
@@ -57,8 +68,13 @@ function CanvasNodeInputPortButton({
   portConnectDisabled,
   title,
   styleParams,
+  worldDiameter,
+  collapsed,
+  collapseOffsetY,
   onPortPointerDown,
   onPortClick,
+  onClusterKeepAlive,
+  onClusterScheduleLeave,
 }: {
   nodeId: string;
   portIndex: number;
@@ -68,10 +84,21 @@ function CanvasNodeInputPortButton({
   title?: string;
   styleParams: Omit<
     Parameters<typeof getInputPortStyle>[0],
-    "occupied" | "isHoveredWhilePending" | "pointerHovered" | "disabled" | "portIndex"
+    | "occupied"
+    | "isHoveredWhilePending"
+    | "pointerHovered"
+    | "disabled"
+    | "portIndex"
+    | "collapsed"
+    | "collapseOffsetY"
   >;
+  worldDiameter: number;
+  collapsed?: boolean;
+  collapseOffsetY?: number;
   onPortPointerDown: (e: React.PointerEvent, portIndex: number) => void;
   onPortClick: (e: React.MouseEvent, portIndex: number) => void;
+  onClusterKeepAlive?: () => void;
+  onClusterScheduleLeave?: () => void;
 }) {
   const [pointerHovered, setPointerHovered] = useState(false);
 
@@ -100,8 +127,14 @@ function CanvasNodeInputPortButton({
         if (portConnectDisabled) return;
         onPortClick(e, portIndex);
       }}
-      onMouseEnter={() => setPointerHovered(true)}
-      onMouseLeave={() => setPointerHovered(false)}
+      onMouseEnter={() => {
+        setPointerHovered(true);
+        onClusterKeepAlive?.();
+      }}
+      onMouseLeave={() => {
+        setPointerHovered(false);
+        onClusterScheduleLeave?.();
+      }}
       title={title}
       style={getInputPortStyle({
         ...styleParams,
@@ -110,8 +143,21 @@ function CanvasNodeInputPortButton({
         isHoveredWhilePending,
         pointerHovered,
         disabled: portConnectDisabled,
+        collapsed,
+        collapseOffsetY,
       })}
-    />
+    >
+      <span
+        aria-hidden="true"
+        data-canvas-input-port-ring="single"
+        style={getInputPortSingleRingStyle({
+          worldDiameter,
+          occupied,
+          isHoveredWhilePending,
+          isNodeSelected: styleParams.isNodeSelected,
+        })}
+      />
+    </button>
   );
 }
 
@@ -132,6 +178,7 @@ export function CanvasNodeInputPorts({
   titleForPort,
   viewportScale = 1,
   portSizingMode = "nodeScaled",
+  collapseThreshold = INPUT_PORT_CLUSTER_MIN_COUNT,
 }: CanvasNodeInputPortsProps) {
   const subscribeVisual = useCallback(
     (onStoreChange: () => void) =>
@@ -143,12 +190,135 @@ export function CanvasNodeInputPorts({
     () => visualStore?.getSnapshot() ?? null,
     () => visualStore?.getSnapshot() ?? null,
   );
-  const disabled = visual.disabled;
+  const disabled = Boolean(visual.disabled);
   const connectFrom = visualStore ? liveVisual?.connectFromNodeId : visual.connectFromNodeId;
   const hoverPort = visualStore ? liveVisual?.hoverPort : visual.hoverPort;
+  const hoverNodeId = visualStore ? liveVisual?.hoverNodeId ?? null : null;
+  const detachedToNodeId = visualStore ? liveVisual?.detachedToNodeId ?? null : null;
+
+  const isCollapsible = visibleCount >= collapseThreshold;
+  const [hotspotHovered, setHotspotHovered] = useState(false);
+  const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancelLeaveTimer = useCallback(() => {
+    if (leaveTimerRef.current !== null) {
+      clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+  }, []);
+
+  const keepHotspotAlive = useCallback(() => {
+    cancelLeaveTimer();
+    setHotspotHovered(true);
+  }, [cancelLeaveTimer]);
+
+  const scheduleHotspotLeave = useCallback(() => {
+    cancelLeaveTimer();
+    leaveTimerRef.current = setTimeout(() => {
+      leaveTimerRef.current = null;
+      setHotspotHovered(false);
+    }, INPUT_PORT_CLUSTER_LEAVE_DELAY_MS);
+  }, [cancelLeaveTimer]);
+
+  useEffect(() => () => cancelLeaveTimer(), [cancelLeaveTimer]);
+
+  useEffect(() => {
+    if (!isCollapsible) {
+      cancelLeaveTimer();
+      setHotspotHovered(false);
+    }
+  }, [isCollapsible, cancelLeaveTimer]);
+
+  const isLinkConnectableTarget =
+    !!connectFrom &&
+    connectFrom !== nodeId &&
+    !disabled &&
+    (hoverNodeId === nodeId || hoverPort?.nodeId === nodeId);
+
+  const isDetachingFromThisNode = !!detachedToNodeId && detachedToNodeId === nodeId;
+
+  // Detach drag holds pointer capture; clear stale hotspotHovered so releasing in blank space collapses cleanly.
+  useEffect(() => {
+    if (isDetachingFromThisNode) {
+      cancelLeaveTimer();
+      setHotspotHovered(false);
+    }
+  }, [isDetachingFromThisNode, cancelLeaveTimer]);
+
+  const isExpanded =
+    !isCollapsible || hotspotHovered || isLinkConnectableTarget || isDetachingFromThisNode;
+  const isCollapsed = isCollapsible && !isExpanded;
+
+  const resolvedAnchorTop = anchorTopPx ?? 0;
+  const layout: PortLayoutRegion | undefined =
+    resolvedAnchorTop > 0 ? { anchorTopPx: resolvedAnchorTop, layoutHeight: nodeHeight } : undefined;
+  const geomNodeHeight =
+    fullNodeHeight ?? (resolvedAnchorTop > 0 ? resolvedAnchorTop + nodeHeight : nodeHeight);
+
+  const clusterStyles = isCollapsible
+    ? getInputPortClusterStyles({
+        visibleCount,
+        nodeWidth,
+        nodeHeight,
+        portReferenceMinDimensionPx,
+        viewportScale,
+        portSizingMode,
+        hasOccupied: occupiedPortIndices.size > 0,
+        isNodeSelected,
+        disabled,
+        collapsed: isCollapsed,
+        anchorTopPx,
+        fullNodeHeight,
+      })
+    : null;
+
+  const clusterState = !isCollapsible ? "single" : isCollapsed ? "collapsed" : "expanded";
 
   return (
-    <>
+    <div
+      data-canvas-input-port-cluster={clusterState}
+      data-canvas-input-port-count={String(visibleCount)}
+      style={{
+        position: "absolute",
+        inset: 0,
+        pointerEvents: "none",
+      }}
+    >
+      {isCollapsible && clusterStyles ? (
+        <>
+          <div
+            data-canvas-input-port-strip="true"
+            onMouseEnter={keepHotspotAlive}
+            onMouseLeave={scheduleHotspotLeave}
+            style={clusterStyles.strip}
+          />
+          <div
+            data-canvas-input-port-cluster-trigger="true"
+            data-canvas-node-id={nodeId}
+            onMouseEnter={keepHotspotAlive}
+            onPointerDown={(e) => {
+              if (!isCollapsed) return;
+              e.stopPropagation();
+              keepHotspotAlive();
+            }}
+            style={clusterStyles.trigger}
+          >
+            <span
+              aria-hidden="true"
+              data-canvas-input-port-cluster-core="true"
+              style={clusterStyles.core}
+            />
+            {clusterStyles.rings.map((ringStyle, ringIdx) => (
+              <span
+                key={`ring-${ringIdx}`}
+                aria-hidden="true"
+                data-canvas-input-port-ring={`cluster-${ringIdx + 1}`}
+                style={ringStyle}
+              />
+            ))}
+          </div>
+        </>
+      ) : null}
       {Array.from({ length: visibleCount }).map((_, pidx) => {
         const occupied = occupiedPortIndices.has(pidx);
         const isHoveredWhilePending =
@@ -157,6 +327,18 @@ export function CanvasNodeInputPorts({
           hoverPort?.portIndex === pidx;
 
         const portConnectDisabled = disabled && !occupied;
+        const { centerY, size } = inputPortCenterOffsetY({
+          portIndex: pidx,
+          visibleCount,
+          nodeWidth,
+          nodeHeight: geomNodeHeight,
+          portReferenceMinDimensionPx,
+          viewportScale,
+          portSizingMode,
+          layout,
+        });
+        const collapseOffsetY =
+          isCollapsible && clusterStyles ? clusterStyles.clusterCenterY - centerY : 0;
 
         return (
           <CanvasNodeInputPortButton
@@ -167,6 +349,9 @@ export function CanvasNodeInputPorts({
             isHoveredWhilePending={isHoveredWhilePending}
             portConnectDisabled={!!portConnectDisabled}
             title={titleForPort?.(pidx, occupied, !!connectFrom)}
+            worldDiameter={size}
+            collapsed={isCollapsible ? isCollapsed : undefined}
+            collapseOffsetY={collapseOffsetY}
             styleParams={{
               visibleCount,
               nodeWidth,
@@ -180,9 +365,11 @@ export function CanvasNodeInputPorts({
             }}
             onPortPointerDown={onPortPointerDown}
             onPortClick={onPortClick}
+            onClusterKeepAlive={isCollapsible ? keepHotspotAlive : undefined}
+            onClusterScheduleLeave={isCollapsible ? scheduleHotspotLeave : undefined}
           />
         );
       })}
-    </>
+    </div>
   );
 }
