@@ -21,8 +21,8 @@ import {
   DATA_ATTR_PORT_ENABLED,
   INPUT_PORT_CLUSTER_MIN_COUNT,
   INPUT_PORT_CLUSTER_LEAVE_DELAY_MS,
-  inputPortCenterOffsetY,
-  type PortLayoutRegion,
+  INPUT_PORT_SIZE_PX,
+  resolvePortWorldDiameter,
   type PortSizingMode,
 } from "../../domain/canvas-connector/index";
 import {
@@ -31,6 +31,7 @@ import {
   getInputPortStyle,
   type PortInteractionVisual,
 } from "./portVisualState";
+import { useInputPortExpansion } from "./inputClusterMotion";
 
 export type CanvasNodeInputPortsProps = {
   nodeId: string;
@@ -70,7 +71,6 @@ function CanvasNodeInputPortButton({
   styleParams,
   worldDiameter,
   collapsed,
-  collapseOffsetY,
   onPortPointerDown,
   onPortClick,
   onClusterKeepAlive,
@@ -90,11 +90,9 @@ function CanvasNodeInputPortButton({
     | "disabled"
     | "portIndex"
     | "collapsed"
-    | "collapseOffsetY"
   >;
   worldDiameter: number;
   collapsed?: boolean;
-  collapseOffsetY?: number;
   onPortPointerDown: (e: React.PointerEvent, portIndex: number) => void;
   onPortClick: (e: React.MouseEvent, portIndex: number) => void;
   onClusterKeepAlive?: () => void;
@@ -144,7 +142,6 @@ function CanvasNodeInputPortButton({
         pointerHovered,
         disabled: portConnectDisabled,
         collapsed,
-        collapseOffsetY,
       })}
     >
       <span
@@ -250,8 +247,8 @@ export function CanvasNodeInputPorts({
   const isCollapsed = isCollapsible && !isExpanded;
 
   const resolvedAnchorTop = anchorTopPx ?? 0;
-  const layout: PortLayoutRegion | undefined =
-    resolvedAnchorTop > 0 ? { anchorTopPx: resolvedAnchorTop, layoutHeight: nodeHeight } : undefined;
+  const clusterState = !isCollapsible ? "single" : isCollapsed ? "collapsed" : "expanded";
+  const inputPortExpansion = useInputPortExpansion(visualStore, nodeId, visibleCount, clusterState);
   const geomNodeHeight =
     fullNodeHeight ?? (resolvedAnchorTop > 0 ? resolvedAnchorTop + nodeHeight : nodeHeight);
 
@@ -267,12 +264,15 @@ export function CanvasNodeInputPorts({
         isNodeSelected,
         disabled,
         collapsed: isCollapsed,
+        inputPortExpansion,
         anchorTopPx,
         fullNodeHeight,
       })
     : null;
 
-  const clusterState = !isCollapsible ? "single" : isCollapsed ? "collapsed" : "expanded";
+  const worldDiameter = clusterStyles?.worldDiameter ?? resolvePortWorldDiameter(
+    INPUT_PORT_SIZE_PX, nodeWidth, geomNodeHeight, portReferenceMinDimensionPx, viewportScale, portSizingMode,
+  );
 
   return (
     <div
@@ -327,19 +327,6 @@ export function CanvasNodeInputPorts({
           hoverPort?.portIndex === pidx;
 
         const portConnectDisabled = disabled && !occupied;
-        const { centerY, size } = inputPortCenterOffsetY({
-          portIndex: pidx,
-          visibleCount,
-          nodeWidth,
-          nodeHeight: geomNodeHeight,
-          portReferenceMinDimensionPx,
-          viewportScale,
-          portSizingMode,
-          layout,
-        });
-        const collapseOffsetY =
-          isCollapsible && clusterStyles ? clusterStyles.clusterCenterY - centerY : 0;
-
         return (
           <CanvasNodeInputPortButton
             key={`in-${nodeId}-${pidx}`}
@@ -349,11 +336,11 @@ export function CanvasNodeInputPorts({
             isHoveredWhilePending={isHoveredWhilePending}
             portConnectDisabled={!!portConnectDisabled}
             title={titleForPort?.(pidx, occupied, !!connectFrom)}
-            worldDiameter={size}
+            worldDiameter={worldDiameter}
             collapsed={isCollapsible ? isCollapsed : undefined}
-            collapseOffsetY={collapseOffsetY}
             styleParams={{
               visibleCount,
+              inputPortExpansion,
               nodeWidth,
               nodeHeight,
               portReferenceMinDimensionPx,

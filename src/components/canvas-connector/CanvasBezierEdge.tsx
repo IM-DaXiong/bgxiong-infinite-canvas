@@ -23,6 +23,7 @@ import {
 import type { CanvasConnectorProfile } from "../../domain/canvas-connector/index";
 import type { PortLayoutRegion } from "../../domain/canvas-connector/geometry/portAnchor";
 import type { CanvasEdge } from "../../index";
+import { useInputPortExpansion } from "./inputClusterMotion";
 import { CanvasEdgeFlowOverlay } from "./CanvasEdgeFlowOverlay";
 
 export type CanvasBezierEdgeProps = {
@@ -94,7 +95,9 @@ export function CanvasBezierEdge({
     height: toNode?.height ?? 0,
   };
 
+  const inputPortExpansion = useInputPortExpansion(visualStore, edge.toNodeId, visibleInputPortCount);
   const bezier = computeEdgeWorldBezier({
+    inputPortExpansion,
     fromNode: from,
     toNode: to,
     fromProfile,

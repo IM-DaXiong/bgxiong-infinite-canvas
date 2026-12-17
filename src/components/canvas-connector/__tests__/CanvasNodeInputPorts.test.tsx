@@ -75,7 +75,7 @@ describe("CanvasNodeInputPorts idle clustering & on-demand expansion", () => {
       expect(btn.getAttribute(DATA_ATTR_PORT_INDEX)).toBe(String(idx));
       expect(btn.style.opacity).toBe("0");
       expect(btn.style.pointerEvents).toBe("none");
-      expect(btn.style.transform).toContain("translateY(");
+      expect(parseFloat(btn.style.top) + parseFloat(btn.style.height) / 2).toBe(90);
     });
   });
 
@@ -118,11 +118,12 @@ describe("CanvasNodeInputPorts idle clustering & on-demand expansion", () => {
     // Hovering cluster trigger expands immediately
     fireEvent.mouseEnter(trigger);
     expect(root.getAttribute("data-canvas-input-port-cluster")).toBe("expanded");
+    act(() => vi.advanceTimersByTime(400));
     expect(trigger.style.opacity).toBe("0");
     expect(trigger.style.pointerEvents).toBe("none");
     expect(port0.style.opacity).toBe("1");
     expect(port0.style.pointerEvents).toBe("auto");
-    expect(port0.style.transform).toContain("translateY(0px)");
+    expect(parseFloat(port0.style.top) + parseFloat(port0.style.height) / 2).toBe(58);
 
     // Moving across strip -> port0 -> strip -> port4 never collapses
     fireEvent.mouseEnter(strip);

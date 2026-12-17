@@ -24,7 +24,7 @@
 - `.` — `dist/index.js` 与 `dist/index.d.ts`
 - `./styles.css` — `dist/styles.css`
 
-在单独的应用中安装时，请从本仓库根目录构建并打包当前版本 `0.1.0-rc.35`：
+在单独的应用中安装时，请从本仓库根目录构建并打包当前版本 `0.1.0-rc.37`：
 
 ```sh
 npm ci
@@ -35,7 +35,7 @@ npm pack
 然后在该应用中安装生成的 tarball：
 
 ```sh
-npm install ./bgxiong-infinite-canvas-0.1.0-rc.35.tgz
+npm install ./bgxiong-infinite-canvas-0.1.0-rc.37.tgz
 ```
 
 如果 tarball 在别的路径，传入该路径即可。不要对公共源执行 `npm install @bgxiong/infinite-canvas`；当前版本不是这样分发的。
@@ -210,6 +210,8 @@ const link = useCanvasLinkGesture({ edges, interaction, adapter });
 
 把库提供的端口和边组件放到你的 `renderNode` / `renderEdge` 中，并接到 `useCanvasLinkGesture` 返回的处理函数上。完整接线见示例宿主。
 
+默认有 3 个及以上输入端口时，闲置的输入点与所有入线端点一起收在端口区域中点。悬停、拖线或重排时，端点随输入点展开。将同一份 `visualStore={gesture.portVisualStore}` 传给 `CanvasNodeInputPorts` 和 `CanvasBezierEdge`。如果宿主自行框选连线，请在命中测试时读取 `getInputPortExpansion(gesture.portVisualStore, edge.toNodeId, visibleInputPortCount)`，作为 `computeEdgeScreenBezier` 的 `inputPortExpansion` 参数，保持框选和渲染一致。
+
 ## 拖拽宿主辅助
 
 `useInfiniteCanvasDragHost` 会在拖拽期间冻结布局，并在复位后忽略过期提交（`tryCommitPositions`、`bumpResetEpoch`）。当前浏览器示例**没有**使用这个 hook；它直接写入 `onAllNodePositionsCommit`。当父级布局（例如瀑布流）会在拖拽中途重算位置时，再使用该 hook。
@@ -235,7 +237,7 @@ const link = useCanvasLinkGesture({ edges, interaction, adapter });
 
 ## 故障排除
 
-**无法从 npm 安装。** 从本仓库打包 `0.1.0-rc.35` 并安装该 tarball。该包不是公共源上的发行版。
+**无法从 npm 安装。** 从本仓库打包 `0.1.0-rc.37` 并安装该 tarball。该包不是公共源上的发行版。
 
 **TypeScript 无法解析包类型。** 请安装在 `npm run build` 之后打包出的 tarball，以确保存在 `dist/index.d.ts`。包的 `exports` 映射指向 `dist/`，而不是 `src/`。
 
@@ -249,7 +251,7 @@ const link = useCanvasLinkGesture({ edges, interaction, adapter });
 
 ## 示例宿主与验证
 
-仓库内示例是集成参考。它依赖 `"@bgxiong/infinite-canvas": "file:../.."`。在仓库根目录执行 `npm ci` 之后，`npm run demo` 会构建本库并启动示例（默认 [http://127.0.0.1:3000/](http://127.0.0.1:3000/)）。**单独的**应用应安装打包出的 `0.1.0-rc.35` tarball，而不是 vendor tarball，也不是公共 npm 源。完整的启动、预览、夹具和内存状态说明见[入门指南](getting-started.md)。
+仓库内示例是集成参考。它依赖 `"@bgxiong/infinite-canvas": "file:../.."`。在仓库根目录执行 `npm ci` 之后，`npm run demo` 会构建本库并启动示例（默认 [http://127.0.0.1:3000/](http://127.0.0.1:3000/)）。**单独的**应用应安装打包出的 `0.1.0-rc.37` tarball，而不是 vendor tarball，也不是公共 npm 源。完整的启动、预览、夹具和内存状态说明见[入门指南](getting-started.md)。
 
 对本仓库的一次校验记录了：库构建成功、示例 typecheck 与 build 成功、根目录 160 个测试通过，以及开发服务器和生产预览的 HTTP 响应、静态资源可加载。那次校验没有包含在浏览器里逐项走过视觉交互。根目录 `npm run typecheck` 仍然会因为既有测试缺少诸如 `edges` 的类型而失败。
 

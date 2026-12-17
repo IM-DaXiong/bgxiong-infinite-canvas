@@ -4,6 +4,8 @@
  * 职责：grid · 世界层 transform · 边层 · 节点层 · 框选 overlay
  */
 
+import { useMemo } from 'react';
+import { InputClusterScope } from '../components/canvas-connector/inputClusterMotion';
 import type { Context, CSSProperties, ReactNode, RefObject } from 'react';
 import type {
   CanvasNode,
@@ -165,8 +167,9 @@ export function InfiniteCanvasViewport<T>({
     detailLodFrozen,
   };
 
+  const clusterScope = useMemo(() => ({}), []);
   const worldLayers = (
-    <>
+    <InputClusterScope.Provider value={clusterScope}>
       <CanvasEdgeLayer tier="under" {...edgeLayerCommon} />
       <InfiniteCanvasNodeLayer
         nodesWithPlaceholder={nodesWithPlaceholder}
@@ -202,7 +205,7 @@ export function InfiniteCanvasViewport<T>({
       {promotedEdgeIds.size > 0 ? (
         <CanvasEdgeLayer tier="over" {...edgeLayerCommon} />
       ) : null}
-    </>
+    </InputClusterScope.Provider>
   );
 
   return (

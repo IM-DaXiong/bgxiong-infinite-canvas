@@ -28,8 +28,9 @@ export const PORT_HIT_SLOP_PX = 4;
 /** 超过 2 个输入端口（即 >= 3）时，闲置态聚合为左侧中心集合圆，按需展开 */
 export const INPUT_PORT_CLUSTER_MIN_COUNT = 3;
 /** 输入端口收拢/展开动画过渡 */
+export const INPUT_PORT_CLUSTER_DURATION_MS = 360;
 export const INPUT_PORT_CLUSTER_TRANSITION =
-  "transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease";
+  `transform ${INPUT_PORT_CLUSTER_DURATION_MS}ms ease-in-out`;
 /** 鼠标离开已展开输入端口竖条热区后的收拢防抖延时（ms） */
 export const INPUT_PORT_CLUSTER_LEAVE_DELAY_MS = 90;
 /** screenConstant 且 viewportScale < 1：收拢集合圆触发器最小屏幕命中直径（px） */

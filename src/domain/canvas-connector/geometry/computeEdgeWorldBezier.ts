@@ -27,6 +27,8 @@ export type ComputeEdgeWorldBezierInput = {
   toPortLayout?: PortLayoutRegion;
   /** Rust IPC portYs[toPortIndex]（相对节点顶，优先于本地 inputPortWorldY） */
   toPortCenterYOffset?: number;
+  /** Current expansion of the target inputs, from the cluster (0) to individual ports (1). */
+  inputPortExpansion?: number;
 };
 
 /**
@@ -65,6 +67,7 @@ export function computeEdgeWorldBezier(input: ComputeEdgeWorldBezierInput): Edge
     profile: toProfile,
     layout: toPortLayout,
     portCenterYOffset: toPortCenterYOffset,
+    inputPortExpansion: input.inputPortExpansion,
     viewportScale: scale,
   });
 

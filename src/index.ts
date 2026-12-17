@@ -49,6 +49,7 @@ export { CanvasLinkDragPreview } from "./components/canvas-connector/CanvasLinkD
 export { CanvasNodeInputPorts } from "./components/canvas-connector/CanvasNodeInputPorts";
 export type { CanvasNodeInputPortsProps } from "./components/canvas-connector/CanvasNodeInputPorts";
 export { CanvasNodeOutputPort } from "./components/canvas-connector/CanvasNodeOutputPort";
+export { getInputPortExpansion } from "./components/canvas-connector/inputClusterMotion";
 export { INPUT_PORT_CLUSTER_MIN_COUNT } from "./domain/canvas-connector/visual/tokens";
 export type {
   PortVisualStore,

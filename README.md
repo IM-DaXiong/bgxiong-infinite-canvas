@@ -8,7 +8,7 @@ BGXiong Infinite Canvas（npm 包名 `@bgxiong/infinite-canvas`）是一套面�
 
 A zoomable React canvas with viewport-windowed mounting, a quadtree spatial index, far-zoom silhouettes, and frame-coalesced wheel input. The host owns graph data, rendering, and persistence. The source is licensed under the custom [BGXiong Infinite Canvas License](LICENSE). The npm package remains `private` and is not published to the public registry.
 
-本仓库中的当前版本是 `0.1.0-rc.35`。包为 ESM，带 TypeScript 声明，需要 React 与 React DOM 19.2.4 或兼容的 19.x。包清单仍标记为 `private: true`，尚未发布到 npm 公共源。源码获取途径为本仓库：[IM-DaXiong/bgxiong-infinite-canvas](https://github.com/IM-DaXiong/bgxiong-infinite-canvas)。源码许可见 [LICENSE](LICENSE)。
+本仓库中的当前版本是 `0.1.0-rc.37`。包为 ESM，带 TypeScript 声明，需要 React 与 React DOM 19.2.4 或兼容的 19.x。包清单仍标记为 `private: true`，尚未发布到 npm 公共源。源码获取途径为本仓库：[IM-DaXiong/bgxiong-infinite-canvas](https://github.com/IM-DaXiong/bgxiong-infinite-canvas)。源码许可见 [LICENSE](LICENSE)。
 
 ## 性能与算法
 
@@ -127,7 +127,7 @@ npm pack
 在单独的 React 应用中安装该 tarball：
 
 ```sh
-npm install ./bgxiong-infinite-canvas-0.1.0-rc.35.tgz
+npm install ./bgxiong-infinite-canvas-0.1.0-rc.37.tgz
 ```
 
 引入默认 CSS，并给画布一个具有实际宽高的容器：

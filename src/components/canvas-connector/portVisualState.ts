@@ -102,6 +102,7 @@ export function getInputPortClusterStyles(params: {
   isNodeSelected?: boolean;
   disabled?: boolean;
   collapsed: boolean;
+  inputPortExpansion: number;
   anchorTopPx?: number;
   fullNodeHeight?: number;
 }): InputPortClusterStyles {
@@ -203,7 +204,7 @@ export function getInputPortClusterStyles(params: {
   const stripTop = Math.min(clusterCenterY, firstPort.centerY) - padY;
   const stripBottom = Math.max(clusterCenterY, lastPort.centerY) + padY;
   const divisor = screenConstantViewportDivisor(viewportScale);
-  const stripWidth = Math.max(size + 2 * worldSlop + size * 1.6, 26 / divisor);
+  const stripWidth = Math.max(triggerHitSize, size + 2 * worldSlop + size * 1.6, 26 / divisor);
 
   return {
     clusterCenterY,
@@ -222,7 +223,7 @@ export function getInputPortClusterStyles(params: {
       boxSizing: "border-box",
       cursor: disabled ? "not-allowed" : "pointer",
       pointerEvents: collapsed ? "auto" : "none",
-      opacity: collapsed ? 1 : 0,
+      opacity: Math.max(0, 1 - params.inputPortExpansion * 3),
       transform: collapsed ? "scale(1)" : "scale(1.22)",
       transformOrigin: "center",
       transition: INPUT_PORT_CLUSTER_TRANSITION,
@@ -297,8 +298,7 @@ export function getInputPortStyle(params: {
   portCenterYOffset?: number;
   /** 可收拢集合态下是否处于收拢状态（undefined 表示非集合模式） */
   collapsed?: boolean;
-  /** 收拢态相对展开位置的 Y 偏移（world px） */
-  collapseOffsetY?: number;
+  inputPortExpansion?: number;
 }): CSSProperties {
   const {
     portIndex,
@@ -317,7 +317,7 @@ export function getInputPortStyle(params: {
     fullNodeHeight,
     portCenterYOffset,
     collapsed,
-    collapseOffsetY = 0,
+    inputPortExpansion = 1,
   } = params;
 
   const layout: PortLayoutRegion | undefined =
@@ -333,6 +333,7 @@ export function getInputPortStyle(params: {
     portSizingMode,
     layout,
     portCenterYOffset,
+    inputPortExpansion,
   });
 
   const hollowSelected = isNodeSelected && !occupied;
@@ -359,11 +360,7 @@ export function getInputPortStyle(params: {
   }
 
   const inClusterMode = collapsed !== undefined;
-  const hoverTransform = inClusterMode
-    ? collapsed
-      ? `translateY(${collapseOffsetY}px) scale(0.75)`
-      : `translateY(0px) scale(${pointerHovered ? PORT_HOVER_SCALE : 1})`
-    : composePortHoverTransform(undefined, pointerHovered);
+  const hoverTransform = collapsed ? "scale(0.75)" : composePortHoverTransform(undefined, pointerHovered);
 
   return {
     position: "absolute",
@@ -383,11 +380,11 @@ export function getInputPortStyle(params: {
     boxSizing: "border-box",
     transform: hoverTransform,
     transformOrigin: "center",
-    transition: inClusterMode ? INPUT_PORT_CLUSTER_TRANSITION : PORT_HOVER_TRANSITION,
+    transition: PORT_HOVER_TRANSITION,
     boxShadow: shadows.join(", "),
     ...(inClusterMode
       ? {
-          opacity: collapsed ? 0 : 1,
+          opacity: Math.min(1, inputPortExpansion * 3),
           pointerEvents: collapsed ? "none" : "auto",
         }
       : null),

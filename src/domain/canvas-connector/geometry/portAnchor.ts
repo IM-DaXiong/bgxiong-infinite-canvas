@@ -103,6 +103,8 @@ export function inputPortCenterOffsetY(params: {
   layout?: PortLayoutRegion;
   /** Rust IPC portYs 优先（与 derive 同源） */
   portCenterYOffset?: number;
+  /** 0 为收拢圆心，1 为各自的端口位置。 */
+  inputPortExpansion?: number;
   /** InfiniteCanvas viewport.scale；端口屏幕尺寸恒定 */
   viewportScale?: number;
   portSizingMode?: PortSizingMode;
@@ -117,9 +119,11 @@ export function inputPortCenterOffsetY(params: {
     params.portSizingMode ?? "nodeScaled",
   );
   const idx = clampPortIndex(params.portIndex, params.visibleCount);
-  const centerY =
+  const expandedY =
     params.portCenterYOffset ??
     anchorTopPx + inputPortWorldY(idx, params.visibleCount, layoutHeight);
+  const clusterY = anchorTopPx + layoutHeight / 2;
+  const centerY = clusterY + (expandedY - clusterY) * (params.inputPortExpansion ?? 1);
   return { centerY, top: centerY - size / 2, size };
 }
 
@@ -134,6 +138,8 @@ export function inputPortCenterWorld(params: {
   profile: CanvasConnectorProfile;
   layout?: PortLayoutRegion;
   portCenterYOffset?: number;
+  /** 0 为收拢圆心，1 为各自的端口位置。 */
+  inputPortExpansion?: number;
   viewportScale?: number;
 }): { x: number; y: number } {
   const { centerY } = inputPortCenterOffsetY({
@@ -144,6 +150,7 @@ export function inputPortCenterWorld(params: {
     portReferenceMinDimensionPx: params.profile.portReferenceMinDimensionPx,
     layout: params.layout,
     portCenterYOffset: params.portCenterYOffset,
+    inputPortExpansion: params.inputPortExpansion,
     viewportScale: params.viewportScale,
     portSizingMode: params.profile.portSizingMode,
   });
