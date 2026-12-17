@@ -81,7 +81,7 @@ it("keeps selected and ordinary wires on their ports throughout motion and rever
   const [first] = a.positions();
   expect(first).toBeGreaterThan(164);
   expect(first).toBeLessThan(180);
-  advance(220);
+  advance(INPUT_PORT_CLUSTER_DURATION_MS / 2 + 20);
   expect(a.positions()).toEqual([148, 212]);
   expect(other.positions()).toEqual([180, 180]);
   a.leave();
@@ -92,11 +92,11 @@ it("keeps selected and ordinary wires on their ports throughout motion and rever
   expect(halfway[0]).toBeLessThan(180);
   a.enter();
   expect(a.positions()).toEqual(halfway);
-  advance(400);
+  advance(INPUT_PORT_CLUSTER_DURATION_MS + 20);
   expect(a.positions()).toEqual([148, 212]);
   a.leave();
   advance(INPUT_PORT_CLUSTER_LEAVE_DELAY_MS);
-  advance(400);
+  advance(INPUT_PORT_CLUSTER_DURATION_MS + 20);
   expect(a.positions()).toEqual([180, 180]);
 });
 
@@ -107,17 +107,27 @@ it("honors small groups and custom thresholds, including overflow on short tiles
   expect(fixture(15).positions()).toEqual([180, 180]);
 });
 
-it("tracks drag and detach immediately with reduced motion and resets on unmount", () => {
+it("keeps the transition with OS animations disabled and resets on unmount", () => {
+  vi.useFakeTimers();
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
   const a = fixture();
   act(() => {
     a.store.setConnectFrom("source");
     a.store.setHoverNode?.("same-id");
   });
+  advance(160);
+  expect(a.positions()[0]).toBeGreaterThan(148);
+  expect(a.positions()[0]).toBeLessThan(180);
+  advance(300);
   expect(a.positions()).toEqual([148, 212]);
   act(() => a.store.setHoverNode?.(null));
+  advance(160);
+  expect(a.positions()[0]).toBeGreaterThan(148);
+  expect(a.positions()[0]).toBeLessThan(180);
+  advance(300);
   expect(a.positions()).toEqual([180, 180]);
   act(() => a.store.setDetachedToNodeId?.("same-id"));
+  advance(INPUT_PORT_CLUSTER_DURATION_MS + 20);
   expect(a.positions()).toEqual([148, 212]);
   a.unmount();
   expect(getInputPortExpansion(a.store, "same-id", 5)).toBe(0);

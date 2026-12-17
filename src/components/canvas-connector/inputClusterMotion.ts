@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
+import { type RefObject, createContext, useCallback, useContext, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
 import type { PortVisualStore } from "../../domain/canvas-connector/portVisualStore";
 import { INPUT_PORT_CLUSTER_DURATION_MS, INPUT_PORT_CLUSTER_MIN_COUNT } from "../../domain/canvas-connector/visual/tokens";
 
@@ -38,6 +38,7 @@ export function useInputPortExpansion(
   nodeId: string,
   count: number,
   mode?: "single" | "collapsed" | "expanded",
+  clusterRef?: RefObject<HTMLDivElement | null>,
 ) {
   const viewport = useContext(InputClusterScope);
   const scope = useMemo(() => store ?? viewport ?? {}, [store, viewport]);
@@ -73,17 +74,31 @@ export function useInputPortExpansion(
       motion.expansion = value;
       motion.listeners.forEach((notify) => notify());
     };
-    if (mode === "single" || start === target || typeof requestAnimationFrame === "undefined" ||
-        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    if (mode === "single" || start === target || typeof requestAnimationFrame === "undefined") {
       publish(target);
       return;
     }
 
-    // Reverse from the current position; short interruptions need less travel time.
+    // CSS owns timing and reversal. Sample once per target so buttons, SVG paths
+    // and marquee geometry all use the same frame, with no second transition.
+    const element = clusterRef?.current;
+    const style = element && typeof globalThis.CSS?.registerProperty === "function" ? getComputedStyle(element) : null;
+    const cssMotion = style?.getPropertyValue("--ic-input-expansion") ? style : null;
+    // Fallback for renderers without the stylesheet or typed CSS properties.
     const duration = INPUT_PORT_CLUSTER_DURATION_MS * Math.sqrt(Math.abs(target - start));
     const began = performance.now();
     let frame: number;
     const tick = (now: number) => {
+      if (cssMotion) {
+        const value = parseFloat(cssMotion.getPropertyValue("--ic-input-expansion"));
+        if (Number.isFinite(value) && Math.abs(value - target) > 0.00001 && now - began < INPUT_PORT_CLUSTER_DURATION_MS + 100) {
+          publish(value);
+          frame = requestAnimationFrame(tick);
+        } else {
+          publish(target);
+        }
+        return;
+      }
       const t = Math.max(0, Math.min(1, (now - began) / duration));
       const eased = t * t * (3 - 2 * t);
       publish(t === 1 ? target : start + (target - start) * eased);
@@ -91,7 +106,7 @@ export function useInputPortExpansion(
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [scope, nodeId, mode]);
+  }, [scope, nodeId, mode, clusterRef]);
 
   return expansion;
 }

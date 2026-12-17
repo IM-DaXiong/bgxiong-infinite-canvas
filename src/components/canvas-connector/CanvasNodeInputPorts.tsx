@@ -31,6 +31,7 @@ import {
   getInputPortStyle,
   type PortInteractionVisual,
 } from "./portVisualState";
+import { INPUT_PORT_CLUSTER_DURATION_MS } from "../../domain/canvas-connector/visual/tokens";
 import { useInputPortExpansion } from "./inputClusterMotion";
 
 export type CanvasNodeInputPortsProps = {
@@ -248,7 +249,8 @@ export function CanvasNodeInputPorts({
 
   const resolvedAnchorTop = anchorTopPx ?? 0;
   const clusterState = !isCollapsible ? "single" : isCollapsed ? "collapsed" : "expanded";
-  const inputPortExpansion = useInputPortExpansion(visualStore, nodeId, visibleCount, clusterState);
+  const clusterRef = useRef<HTMLDivElement>(null);
+  const inputPortExpansion = useInputPortExpansion(visualStore, nodeId, visibleCount, clusterState, clusterRef);
   const geomNodeHeight =
     fullNodeHeight ?? (resolvedAnchorTop > 0 ? resolvedAnchorTop + nodeHeight : nodeHeight);
 
@@ -276,13 +278,15 @@ export function CanvasNodeInputPorts({
 
   return (
     <div
+      ref={clusterRef}
       data-canvas-input-port-cluster={clusterState}
       data-canvas-input-port-count={String(visibleCount)}
       style={{
+        "--ic-input-duration": `${INPUT_PORT_CLUSTER_DURATION_MS}ms`,
         position: "absolute",
         inset: 0,
         pointerEvents: "none",
-      }}
+      } as React.CSSProperties}
     >
       {isCollapsible && clusterStyles ? (
         <>

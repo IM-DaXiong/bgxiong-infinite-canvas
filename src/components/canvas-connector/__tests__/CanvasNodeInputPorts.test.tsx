@@ -118,7 +118,7 @@ describe("CanvasNodeInputPorts idle clustering & on-demand expansion", () => {
     // Hovering cluster trigger expands immediately
     fireEvent.mouseEnter(trigger);
     expect(root.getAttribute("data-canvas-input-port-cluster")).toBe("expanded");
-    act(() => vi.advanceTimersByTime(400));
+    act(() => vi.advanceTimersByTime(500));
     expect(trigger.style.opacity).toBe("0");
     expect(trigger.style.pointerEvents).toBe("none");
     expect(port0.style.opacity).toBe("1");
